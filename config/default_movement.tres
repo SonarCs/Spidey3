@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MovementConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/movement_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+move_speed = 7.0
+ground_accel = 42.0
+air_accel = 10.0
+ground_friction = 36.0
+jump_speed = 6.8
+mass = 80.0
+capsule_radius = 0.4
+capsule_height = 1.8
+ground_ray_extra = 0.18
+mouse_sensitivity = 0.0024
+pitch_limit = 1.2
+third_person_distance = 4.2
+third_person_height = 0.55
+first_person_eye_height = 0.62
+snapshot_lerp = 16.0
+gravity_scale = 1.0
+air_drag = 0.12
+ground_overspeed_friction = 5.5
+air_speed_cap = 32.0
+ground_steer = 8.0

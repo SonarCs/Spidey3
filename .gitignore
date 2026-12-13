@@ -1,0 +1,12 @@
+# Godot generated cache and imports
+.godot/
+*.translation
+
+# Runtime logs written by the game and tests
+logs/
+*.log
+
+# Local editor state
+.import/
+export.cfg
+export_presets.cfg

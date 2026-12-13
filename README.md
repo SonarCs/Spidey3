@@ -1,1 +1,82 @@
-# Spidey3
+# Spidey Arena
+
+Multiplayer-first 3D physics combat sandbox. This increment is a two-player greybox arena: host or join over ENet, move around, and see the other player.
+
+Godot 4.8 with the built-in Jolt Physics backend. Visuals are generated in code from built-in meshes and flat colors.
+
+## Requirements
+
+- Godot 4.8 or newer on `PATH` as `godot`, or set `GODOT` to the binary.
+- The project setting `physics/3d/physics_engine` is `Jolt Physics`. Godot 4.8 ships Jolt and uses it by default for new projects. The godot-jolt GDExtension is not used.
+
+## Run
+
+From the project root:
+
+```bash
+godot --path . 
+```
+
+That opens the host/join screen. Default port is 7777.
+
+Host:
+
+```bash
+godot --path . -- --host --port 7777
+```
+
+Join:
+
+```bash
+godot --path . -- --join 127.0.0.1 --port 7777
+```
+
+Useful flags after `--`:
+
+- `--auto-move` walks forward without keyboard input
+- `--camera first` or `--camera third`
+- `--yaw <radians>` sets the initial look direction
+- `--quit-after <seconds>`
+- `--log-file <path>`
+- `--log-level debug|info|warn|error`
+
+Controls: WASD or arrows to move, Space to jump, mouse to look, hold F to grapple toward the aim point, release F to let go and keep velocity, V to toggle first-person and third-person, F1 to open the developer tuning menu, Escape to release the mouse, click to capture it again.
+
+`--set-tune movement.move_speed=12` changes a tuning value on the host and replicates it. `--dev-menu` opens the menu at start.
+
+Grapple values are in `config/default_grapple.tres`. Momentum values are in `config/default_movement.tres`.
+
+## Tests
+
+```bash
+bash tests/run_all.sh
+```
+
+Individual checks:
+
+```bash
+bash tests/test_host.sh
+bash tests/test_join.sh
+bash tests/test_sync.sh
+bash tests/test_two_instance.sh
+bash tests/test_grapple.sh
+bash tests/test_momentum.sh
+bash tests/test_grapple_sync.sh
+bash tests/test_tune.sh
+```
+
+Tests run Godot headless, start a local host, join from a second process, and check spawn, movement replication, and leave.
+
+## Logs
+
+Each process writes structured JSON lines.
+
+- `--log-file <path>` writes exactly there. Tests use this.
+- Otherwise the game writes `logs/runtime-<pid>.log` under the project directory.
+- A copy of the latest session is also written to `user://logs/game.log`, which on Linux is usually `~/.local/share/godot/app_userdata/Spidey Arena/logs/game.log`.
+
+The absolute path is printed at startup as `LOG_FILE=...`.
+
+## Notes for agents
+
+See `AGENTS.md` for architecture, subsystem ownership, and networking rules.
