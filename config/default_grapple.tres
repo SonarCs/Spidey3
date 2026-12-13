@@ -16,3 +16,4 @@ rope_radius = 0.045
 aim_origin_height = 0.55
 rope_slack = 0.02
 swing_pump_scale = 1.0
+attach_impulse = 8.0

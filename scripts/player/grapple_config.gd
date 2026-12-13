@@ -15,3 +15,4 @@ extends Resource
 @export var aim_origin_height: float = 0.55
 @export var rope_slack: float = 0.02
 @export var swing_pump_scale: float = 1.0
+@export var attach_impulse: float = 8.0

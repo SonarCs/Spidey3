@@ -95,6 +95,9 @@ func _try_attach(input: Dictionary) -> void:
 	rope_length = maxf(grapple_config.min_length, origin.distance_to(anchor))
 	active = true
 	_attach_speed = body.linear_velocity.length()
+	var to_anchor := anchor - body.global_position
+	if to_anchor.length() > 0.001 and grapple_config.attach_impulse != 0.0:
+		body.linear_velocity += to_anchor.normalized() * grapple_config.attach_impulse
 	Log.info("grapple", "grapple attached", {
 		"event": "grapple_attached",
 		"peer": _peer_id(),
@@ -113,19 +116,25 @@ func _swing(input: Dictionary, delta: float) -> void:
 	if dist < 0.001:
 		return
 	var toward := to_anchor / dist
+	# Pull along the rope in full 3D, including upward toward a ceiling anchor.
+	var pull := grapple_config.pull_accel
 	if dist >= rope_length - grapple_config.rope_slack:
-		vel += toward * grapple_config.pull_accel * delta
-		var move := Vector2(float(input.get("move_x", 0.0)), float(input.get("move_z", 0.0)))
-		if move.length() > 1.0:
-			move = move.normalized()
-		if move.length() > 0.01:
-			var yaw := float(input.get("yaw", 0.0))
-			var basis_yaw := Basis(Vector3.UP, yaw)
-			var wish := basis_yaw.x * move.x + (-basis_yaw.z) * move.y
-			wish.y = 0.0
-			var tangent := wish - toward * wish.dot(toward)
-			if tangent.length() > 0.001:
-				vel += tangent.normalized() * grapple_config.swing_accel * grapple_config.swing_pump_scale * delta * move.length()
+		pull += grapple_config.reel_speed
+	vel += toward * pull * delta
+	if toward.y > 0.15 and vel.y < toward.y * grapple_config.attach_impulse:
+		vel.y += toward.y * grapple_config.pull_accel * delta
+	var move := Vector2(float(input.get("move_x", 0.0)), float(input.get("move_z", 0.0)))
+	if move.length() > 1.0:
+		move = move.normalized()
+	if move.length() > 0.01:
+		var yaw := float(input.get("yaw", 0.0))
+		var pitch := float(input.get("pitch", 0.0))
+		var basis_yaw := Basis(Vector3.UP, yaw)
+		var forward := (-basis_yaw.z).rotated(basis_yaw.x, pitch).normalized()
+		var wish := basis_yaw.x * move.x + forward * move.y
+		var tangent := wish - toward * wish.dot(toward)
+		if tangent.length() > 0.001:
+			vel += tangent.normalized() * grapple_config.swing_accel * grapple_config.swing_pump_scale * delta * move.length()
 	var offset := body.global_position - anchor
 	var current := offset.length()
 	if current > rope_length and current > 0.001:

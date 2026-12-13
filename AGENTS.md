@@ -25,7 +25,7 @@ Movement uses RigidBody3D so momentum and grappling can add forces and impulses 
 
 While airborne, horizontal speed is kept and only `air_drag` reduces it. On the ground, speed above `move_speed` decays by `ground_overspeed_friction` instead of snapping to walk speed. While a grapple is active, the motor leaves horizontal velocity to `GrappleController`.
 
-Grappling is owned by `scripts/player/grapple_controller.gd`. The server decides attach, swing, and release from the `grapple` input and aim (`yaw`, `pitch`). Attach hits arena geometry except the floor. The rope constraint keeps tangential velocity. Release keeps velocity and adds `release_boost`. Snapshots carry `grapple_active`, `grapple_anchor`, and `grapple_length` so other players see the rope and swing. `scripts/player/grapple_harness.gd` drives the headless grapple and momentum checks. Do not put grapple numbers in the motor.
+Grappling is owned by `scripts/player/grapple_controller.gd`. The server decides attach, swing, and release from the `grapple` input and aim (`yaw`, `pitch`). Attach hits arena geometry except the floor. Attach adds `attach_impulse` along the rope, and the swing pulls toward the anchor in full 3D, so a ceiling attach lifts the player. The rope constraint keeps tangential velocity. Release keeps velocity and adds `release_boost`. Snapshots carry `grapple_active`, `grapple_anchor`, and `grapple_length` so other players see the rope and swing. `scripts/player/grapple_harness.gd` drives the headless grapple and momentum checks. Do not put grapple numbers in the motor.
 
 ## Networking requirements
 
@@ -132,6 +132,7 @@ bash tests/test_join.sh
 bash tests/test_sync.sh
 bash tests/test_two_instance.sh
 bash tests/test_grapple.sh
+bash tests/test_grapple_ceiling.sh
 bash tests/test_momentum.sh
 bash tests/test_grapple_sync.sh
 bash tests/test_tune.sh

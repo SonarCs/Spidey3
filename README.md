@@ -60,6 +60,7 @@ bash tests/test_join.sh
 bash tests/test_sync.sh
 bash tests/test_two_instance.sh
 bash tests/test_grapple.sh
+bash tests/test_grapple_ceiling.sh
 bash tests/test_momentum.sh
 bash tests/test_grapple_sync.sh
 bash tests/test_tune.sh

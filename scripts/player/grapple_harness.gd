@@ -37,6 +37,8 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	if mode == "momentum":
 		_tick_momentum(player)
+	elif mode == "ceiling":
+		_tick_ceiling(player)
 	else:
 		_tick_grapple(player)
 
@@ -72,6 +74,53 @@ func _tick_momentum(player: ArenaPlayer) -> void:
 			"airborne_y": player.global_position.y,
 		})
 		get_tree().quit(0 if kept else 1)
+
+
+var _ceiling_start_y: float = 0.0
+var _ceiling_peak_y: float = 0.0
+var _ceiling_peak_up: float = 0.0
+var _ceiling_target: String = ""
+
+
+func _tick_ceiling(player: ArenaPlayer) -> void:
+	var aim := _aim_at(player, Vector3(0.0, 8.0, 0.0))
+	var holding := _time >= 0.5 and _time < 1.7
+	session.scripted_input = {
+		"move_x": 0.0,
+		"move_z": 0.0,
+		"jump": false,
+		"yaw": aim.x,
+		"pitch": aim.y,
+		"grapple": holding,
+	}
+	if _time < 0.35:
+		return
+	if _phase == "wait":
+		player.global_position = Vector3(0.0, 1.05, 0.0)
+		player.linear_velocity = Vector3.ZERO
+		_phase = "run"
+		Log.info("test", "ceiling grapple setup", {"event": "ceiling_setup", "pos": player.global_position})
+		return
+	if player.grapple != null and player.grapple.active:
+		if not _attached:
+			_attached = true
+			_ceiling_start_y = player.global_position.y
+			_ceiling_target = "attached"
+		_ceiling_peak_y = maxf(_ceiling_peak_y, player.global_position.y)
+		_ceiling_peak_up = maxf(_ceiling_peak_up, player.linear_velocity.y)
+	if _time >= 1.85 and not _done:
+		_done = true
+		var rose := _attached and _ceiling_peak_y >= _ceiling_start_y + 1.6 and _ceiling_peak_up >= 2.0
+		Log.info("test", "ceiling grapple result", {
+			"event": "ceiling_test",
+			"ok": rose,
+			"attached": _attached,
+			"start_y": _ceiling_start_y,
+			"peak_y": _ceiling_peak_y,
+			"peak_up": _ceiling_peak_up,
+			"anchor_y": player.grapple.anchor.y if player.grapple != null else 0.0,
+		})
+		get_tree().quit(0 if rose else 1)
 
 
 func _tick_grapple(player: ArenaPlayer) -> void:
