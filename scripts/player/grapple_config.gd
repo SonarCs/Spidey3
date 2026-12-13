@@ -5,9 +5,9 @@ extends Resource
 
 @export var max_range: float = 28.0
 @export var min_length: float = 1.6
-@export var reel_speed: float = 2.2
-@export var pull_accel: float = 16.0
-@export var swing_accel: float = 16.0
+@export var reel_speed: float = 11.0
+@export var pull_accel: float = 80.0
+@export var swing_accel: float = 80.0
 @export var release_boost: float = 1.2
 @export var max_swing_speed: float = 30.0
 @export var attach_cooldown: float = 0.12

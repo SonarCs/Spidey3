@@ -6,9 +6,9 @@
 script = ExtResource("1")
 max_range = 28.0
 min_length = 1.6
-reel_speed = 2.2
-pull_accel = 16.0
-swing_accel = 16.0
+reel_speed = 11.0
+pull_accel = 80.0
+swing_accel = 80.0
 release_boost = 1.2
 max_swing_speed = 30.0
 attach_cooldown = 0.12
