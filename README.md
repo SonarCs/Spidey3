@@ -31,6 +31,16 @@ Join:
 godot --path . -- --join 127.0.0.1 --port 7777
 ```
 
+To play from another computer, the host stays in the session and the other player joins the host's Tailscale address, the `100.x.x.x` value from `tailscale ip -4` on the host. Port stays 7777. Both machines need the same game commit.
+
+The host must allow inbound UDP 7777. On Windows, an Administrator PowerShell can add that rule:
+
+```powershell
+New-NetFirewallRule -DisplayName "Spidey Arena" -Direction Inbound -Protocol UDP -LocalPort 7777 -Action Allow
+```
+
+Join keeps the lobby visible and shows `Connecting to ...` until the host answers. If nothing answers within 8 seconds, the lobby returns with `could not reach <ip>:7777`. That usually means the host is not listening, the address is wrong, or the host firewall dropped the UDP packets.
+
 Useful flags after `--`:
 
 - `--auto-move` walks forward without keyboard input
@@ -57,6 +67,7 @@ Individual checks:
 ```bash
 bash tests/test_host.sh
 bash tests/test_join.sh
+bash tests/test_join_timeout.sh
 bash tests/test_sync.sh
 bash tests/test_two_instance.sh
 bash tests/test_grapple.sh

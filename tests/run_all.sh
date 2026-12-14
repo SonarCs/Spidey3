@@ -12,6 +12,7 @@ fi
 echo "Godot: $("${GODOT:-godot}" --version)"
 bash "${ROOT}/tests/test_host.sh"
 bash "${ROOT}/tests/test_join.sh"
+bash "${ROOT}/tests/test_join_timeout.sh"
 bash "${ROOT}/tests/test_sync.sh"
 bash "${ROOT}/tests/test_two_instance.sh"
 bash "${ROOT}/tests/test_grapple.sh"

@@ -13,6 +13,7 @@ extends Node
 ## /root/Main/NetSession
 
 signal session_failed(reason: String)
+signal session_connected
 signal player_count_changed(count: int)
 
 const MAX_CLIENTS := 8
@@ -39,6 +40,9 @@ var _snapshot_tick: int = 0
 var _state_log_accum: float = 0.0
 var _started: bool = false
 var _local_ready_sent: bool = false
+var _join_wait: float = 0.0
+var _join_target: String = ""
+const JOIN_TIMEOUT := 8.0
 
 
 func _ready() -> void:
@@ -76,6 +80,8 @@ func host(port: int) -> Error:
 func join(ip: String, port: int) -> Error:
 	is_host = false
 	local_port = port
+	_join_wait = 0.0
+	_join_target = "%s:%d" % [ip, port]
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(ip, port)
 	if err != OK:
@@ -152,6 +158,12 @@ func _physics_process(delta: float) -> void:
 	if not _started or multiplayer.multiplayer_peer == null:
 		return
 	if multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		if not is_host and not _local_ready_sent:
+			_join_wait += delta
+			if _join_wait >= JOIN_TIMEOUT:
+				_started = false
+				Log.error("net", "join timed out", {"target": _join_target, "event": "join_timeout"})
+				session_failed.emit("could not reach %s" % _join_target)
 		return
 	_submit_local_input()
 	if multiplayer.is_server():
@@ -377,12 +389,14 @@ func _on_connected_to_server() -> void:
 		"peer": multiplayer.get_unique_id(),
 		"event": "join_connected",
 	})
+	session_connected.emit()
 	if not _local_ready_sent:
 		_local_ready_sent = true
 		client_ready.rpc_id(1)
 
 
 func _on_connection_failed() -> void:
+	_started = false
 	Log.error("net", "connection failed", {"event": "connection_failed"})
 	session_failed.emit("connection failed")
 

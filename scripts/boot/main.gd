@@ -56,6 +56,8 @@ func _show_lobby() -> void:
 
 
 func _on_host_requested(port: int) -> void:
+	if session != null:
+		return
 	args.host = true
 	args.port = port if port > 0 else 7777
 	lobby.set_status("Hosting on %d" % args.port)
@@ -63,9 +65,17 @@ func _on_host_requested(port: int) -> void:
 
 
 func _on_join_requested(ip: String, port: int) -> void:
-	args.join_ip = ip
+	if session != null:
+		return
+	ip = ip.strip_edges()
 	args.port = port if port > 0 else 7777
-	lobby.set_status("Joining %s:%d" % [ip, args.port])
+	if ip.count(":") == 1:
+		var parts := ip.split(":")
+		if parts[1].is_valid_int():
+			args.port = int(parts[1])
+			ip = parts[0]
+	args.join_ip = ip
+	lobby.set_status("Connecting to %s:%d" % [ip, args.port])
 	_begin_session(false, ip, args.port)
 
 
@@ -77,7 +87,7 @@ func _start_from_cli() -> void:
 
 
 func _begin_session(as_host: bool, ip: String, port: int) -> void:
-	if lobby != null:
+	if lobby != null and as_host:
 		lobby.visible = false
 	_build_world()
 	session = NetSession.new()
@@ -89,6 +99,7 @@ func _begin_session(as_host: bool, ip: String, port: int) -> void:
 	session.players_root = world.get_node("Players")
 	add_child(session)
 	session.session_failed.connect(_on_session_failed)
+	session.session_connected.connect(_on_session_connected)
 	session.player_count_changed.connect(_on_player_count_changed)
 	if as_host and (args.grapple_test or args.momentum_test or args.grapple_demo or args.grapple_ceiling_test):
 		var harness := GrappleHarness.new()
@@ -199,8 +210,23 @@ func _build_world() -> void:
 	world.add_child(players)
 
 
+func _on_session_connected() -> void:
+	if lobby != null:
+		lobby.visible = false
+		lobby.set_status("Connected")
+
+
 func _on_session_failed(reason: String) -> void:
 	Log.error("boot", "session failed", {"reason": reason})
+	if session != null:
+		session.queue_free()
+		session = null
+	if world != null:
+		world.queue_free()
+		world = null
+	if dev_menu != null:
+		dev_menu.queue_free()
+		dev_menu = null
 	if lobby != null:
 		lobby.visible = true
 		lobby.set_status(reason)

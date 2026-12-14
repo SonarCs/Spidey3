@@ -38,6 +38,7 @@ Grappling is owned by `scripts/player/grapple_controller.gd`. The server decides
 - New actions belong in the input packet and are simulated on the server.
 - Keep `seq` on inputs and snapshots so prediction can be added without rewriting movement.
 - Host is peer 1 and is also a player.
+- A client join keeps the lobby visible until `connected_to_server`. If the host does not answer within 8 seconds, the client logs `join_timeout` and returns to the lobby with `could not reach <ip>:<port>`.
 
 CLI after `--`:
 
