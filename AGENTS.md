@@ -29,7 +29,7 @@ Grappling is owned by `scripts/player/grapple_controller.gd`. The server decides
 
 ## Networking requirements
 
-- Direct IP over ENet. Default port 7777.
+- Direct IP over ENet. Default port 7777. Host and client bind `0.0.0.0` so Tailscale IPv4 addresses can connect.
 - Server authoritative. Clients send input only. Never accept client transforms as truth.
 - The server simulates. Clients receive replicated state and display it.
 - RPCs stay on `NetSession` at `/root/Main/NetSession`. The path must match on every peer.

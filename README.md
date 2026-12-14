@@ -35,6 +35,8 @@ To play from another computer, the host stays in the session and the other playe
 
 After Host is clicked, the host window shows the Tailscale address to join. The other player enters that address, not their own and not `127.0.0.1`.
 
+The host listens on IPv4 so a Tailscale `100.x` address can reach it. While hosting, `Get-NetUDPEndpoint -LocalPort 7777` should show local address `0.0.0.0`.
+
 The host must allow inbound UDP 7777. On Windows, an Administrator PowerShell can add that rule:
 
 ```powershell

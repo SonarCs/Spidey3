@@ -59,6 +59,9 @@ func host(port: int) -> Error:
 	is_host = true
 	local_port = port
 	var peer := ENetMultiplayerPeer.new()
+	# Tailscale join addresses are IPv4. Binding 0.0.0.0 listens for those
+	# instead of an IPv6-only wildcard socket.
+	peer.set_bind_ip("0.0.0.0")
 	var err := peer.create_server(port, MAX_CLIENTS)
 	if err != OK:
 		Log.error("net", "failed to host", {"port": port, "error": err})
@@ -69,6 +72,7 @@ func host(port: int) -> Error:
 	var engine_name := String(ProjectSettings.get_setting("physics/3d/physics_engine", ""))
 	Log.info("net", "host listening", {
 		"port": port,
+		"bind": "0.0.0.0",
 		"peer": multiplayer.get_unique_id(),
 		"physics_engine": engine_name,
 		"event": "host_listening",
@@ -83,6 +87,7 @@ func join(ip: String, port: int) -> Error:
 	_join_wait = 0.0
 	_join_target = "%s:%d" % [ip, port]
 	var peer := ENetMultiplayerPeer.new()
+	peer.set_bind_ip("0.0.0.0")
 	var err := peer.create_client(ip, port)
 	if err != OK:
 		Log.error("net", "failed to start join", {"ip": ip, "port": port, "error": err})
