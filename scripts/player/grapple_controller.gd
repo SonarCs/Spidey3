@@ -148,15 +148,20 @@ func _swing(input: Dictionary, delta: float) -> void:
 	var away := -toward
 	var taut := dist >= rope_length - grapple_config.rope_slack
 
-	# Extra gravity makes the arc snap through the bottom instead of floating.
-	vel.y -= grapple_config.pull_accel * delta
+	# Extra gravity makes a fast arc snap through the bottom. A diagonal pull
+	# stays on the line to the attach point instead of sagging toward the base.
+	if vel.length() > 14.0:
+		vel.y -= grapple_config.pull_accel * delta
 
-	# Shortening a taut web pulls the player along it, which lifts an overhead attach.
-	if taut and reeled > 0.0 and rope_length > grapple_config.min_length:
-		var toward_speed := vel.dot(toward)
-		var climb := grapple_config.reel_speed
-		if toward_speed < climb:
-			vel += toward * (climb - toward_speed)
+	# Pull along the web in 3D, so a diagonal shot travels diagonally to the hit.
+	var toward_speed := vel.dot(toward)
+	var pull := grapple_config.reel_speed * 2.4
+	if toward_speed < pull:
+		vel += toward * (pull - maxf(toward_speed, 0.0)) * clampf(delta * 8.0, 0.0, 1.0)
+	if taut and reeled > 0.0 and rope_length > grapple_config.min_length and toward_speed < grapple_config.reel_speed:
+		vel += toward * (grapple_config.reel_speed - toward_speed)
+	if toward.y > 0.08 and vel.y < toward.y * pull:
+		vel.y = lerpf(vel.y, toward.y * pull, clampf(delta * 10.0, 0.0, 1.0))
 
 	var move := Vector2(float(input.get("move_x", 0.0)), float(input.get("move_z", 0.0)))
 	if move.length() > 1.0:
@@ -183,6 +188,11 @@ func _swing(input: Dictionary, delta: float) -> void:
 	if vel.length() > grapple_config.max_swing_speed:
 		vel = vel.normalized() * grapple_config.max_swing_speed
 	body.linear_velocity = vel
+
+
+func force_release() -> void:
+	if active:
+		_release()
 
 
 func _release() -> void:

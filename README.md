@@ -4,7 +4,7 @@ Multiplayer-first 3D physics combat sandbox. This increment is a two-player grey
 
 Godot 4.8 with the built-in Jolt Physics backend. Visuals are generated in code from built-in meshes and flat colors.
 
-The arena is a large open city in a black void, with large buildings, arches, bridges, and street props to grapple through and around. First person shows the view without the local body or facing box.
+The arena is a floating solar system in a black void. Planets are large floating spheres to grapple around. The system is about a quarter of the previous map size, inside a spherical death border about half the previous map size. Leaving that border respawns the player. First person shows the view without the local body or facing box.
 
 ## Requirements
 

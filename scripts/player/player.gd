@@ -138,6 +138,12 @@ func simulate_tick(delta: float) -> void:
 	motor_state["grapple_active"] = grapple.active
 	PlayerMotor.simulate(self, latest_input, delta, GameConfig.movement, motor_state)
 	grapple.step(latest_input, delta)
+	if global_position.length() > ArenaBuilder.DEATH_RADIUS:
+		if grapple != null:
+			grapple.force_release()
+		global_position = ArenaBuilder.spawn_position(peer_id)
+		linear_velocity = Vector3.ZERO
+		Log.info("arena", "player left the death border", {"event": "death_border", "peer": peer_id})
 	motor_state["grapple_active"] = grapple.active
 	grounded = bool(motor_state.get("grounded", false))
 	replicated_yaw = float(latest_input.get("yaw", replicated_yaw))

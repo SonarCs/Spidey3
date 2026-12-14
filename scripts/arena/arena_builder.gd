@@ -8,6 +8,12 @@ const FLOOR_SIZE := Vector3(40.0 * ROOM_SCALE, 1.0, 40.0 * ROOM_SCALE)
 const WALL_HEIGHT := 8.0 * ROOM_SCALE
 const WALL_THICKNESS := 1.0
 const CEILING_UNDERSIDE := WALL_HEIGHT
+## Quarter of the previous 4000-wide map is about 1000 across.
+const SYSTEM_RADIUS := 500.0
+## Death sphere diameter is about half the previous map size.
+const DEATH_RADIUS := 1000.0
+const SPAWN_MOON_CENTER := Vector3(0.0, -20.0, 4.0)
+const SPAWN_MOON_RADIUS := 21.0
 
 
 static func build(parent: Node3D) -> Node3D:
@@ -15,7 +21,7 @@ static func build(parent: Node3D) -> Node3D:
 	arena.name = "Arena"
 	parent.add_child(arena)
 
-	_add_box(arena, "Floor", Vector3(0.0, -FLOOR_SIZE.y * 0.5, 0.0), FLOOR_SIZE, Color(0.02, 0.02, 0.02))
+	_add_sphere(arena, "SpawnMoon", SPAWN_MOON_CENTER, SPAWN_MOON_RADIUS, Color(0.46, 0.47, 0.50))
 
 	# Nearby anchors so a swing can start close to spawn.
 	_add_box(arena, "PlatformA", Vector3(0.0, 6.5, -2.0), Vector3(7.0, 1.0, 5.0), Color(0.55, 0.56, 0.58))
@@ -23,103 +29,62 @@ static func build(parent: Node3D) -> Node3D:
 	_add_box(arena, "PlatformC", Vector3(-11.0, 7.2, -3.0), Vector3(5.0, 1.0, 4.0), Color(0.58, 0.57, 0.54))
 	_add_box(arena, "PlatformD", Vector3(2.0, 9.0, 12.0), Vector3(6.0, 1.0, 3.0), Color(0.48, 0.50, 0.53))
 
-	var city := _add_city(arena)
+	var planets := _add_solar_system(arena)
+	_add_death_border(arena)
 	_add_light(arena)
 	Log.info("arena", "greybox arena generated", {
 		"platforms": 4,
-		"buildings": city.get("buildings", 0),
-		"bridges": city.get("bridges", 0),
-		"props": city.get("props", 0),
-		"floor": FLOOR_SIZE.x,
-		"height": WALL_HEIGHT,
+		"planets": planets,
+		"buildings": 0,
+		"bridges": 0,
+		"props": 0,
+		"system_radius": SYSTEM_RADIUS,
+		"death_radius": DEATH_RADIUS,
+		"floor": SYSTEM_RADIUS * 2.0,
+		"height": DEATH_RADIUS,
 	})
 	return arena
 
 
-static func _add_city(arena: Node3D) -> Dictionary:
-	var buildings := 0
-	var bridges := 0
-	var props := 0
-	var half := FLOOR_SIZE.x * 0.5 - 70.0
-	var ix := -16
-	while ix <= 16:
-		var iz := -16
-		while iz <= 16:
-			var x := float(ix) * 112.0
-			var z := float(iz) * 112.0
-			if absf(x) < half and absf(z) < half and not _city_reserved(x, z) and posmod(ix * 5 + iz * 3, 7) != 0:
-				buildings += _add_building(arena, ix, iz, x, z)
-				if ix < 16 and not _city_reserved(x + 112.0, z) and posmod((ix + 1) * 5 + iz * 3, 7) != 0:
-					_add_bridge(arena, "BridgeX_%d_%d" % [ix, iz], Vector3(x + 56.0, 18.0 + float(posmod(ix + iz, 6)) * 8.0, z), Vector3(78.0, 1.6, 7.0))
-					bridges += 1
-				if iz < 16 and not _city_reserved(x, z + 112.0) and posmod(ix * 5 + (iz + 1) * 3, 7) != 0:
-					_add_bridge(arena, "BridgeZ_%d_%d" % [ix, iz], Vector3(x, 22.0 + float(posmod(ix * 2 + iz, 5)) * 9.0, z + 56.0), Vector3(7.0, 1.6, 78.0))
-					bridges += 1
-				props += _add_street_props(arena, ix, iz, x, z)
-			iz += 1
-		ix += 1
-	return {"buildings": buildings, "bridges": bridges, "props": props}
+static func _add_solar_system(arena: Node3D) -> int:
+	var planets: Array = [
+		["Sun", Vector3(0.0, 40.0, -180.0), 70.0, Color(0.92, 0.72, 0.28)],
+		["Mercury", Vector3(140.0, 30.0, -80.0), 18.0, Color(0.62, 0.58, 0.52)],
+		["Venus", Vector3(-160.0, 50.0, -40.0), 26.0, Color(0.78, 0.62, 0.36)],
+		["Earth", Vector3(220.0, 20.0, 80.0), 32.0, Color(0.28, 0.46, 0.72)],
+		["Mars", Vector3(-240.0, 10.0, 120.0), 24.0, Color(0.72, 0.36, 0.24)],
+		["Jupiter", Vector3(80.0, 60.0, 280.0), 62.0, Color(0.74, 0.58, 0.40)],
+		["Saturn", Vector3(-80.0, 40.0, -320.0), 54.0, Color(0.80, 0.70, 0.46)],
+		["Uranus", Vector3(340.0, 30.0, -160.0), 36.0, Color(0.46, 0.70, 0.74)],
+		["Neptune", Vector3(-360.0, 20.0, 200.0), 34.0, Color(0.26, 0.38, 0.74)],
+		["PlanetRange", Vector3(112.0, 22.0, 0.0), 18.0, Color(0.50, 0.54, 0.58)],
+		["MoonEarth", Vector3(262.0, 28.0, 96.0), 8.0, Color(0.66, 0.66, 0.68)],
+		["MoonJupiter", Vector3(150.0, 72.0, 300.0), 10.0, Color(0.70, 0.64, 0.56)],
+		["MoonSaturn", Vector3(-20.0, 48.0, -300.0), 9.0, Color(0.74, 0.70, 0.60)],
+	]
+	for item in planets:
+		_add_sphere(arena, String(item[0]), item[1], float(item[2]), item[3])
+	_add_box(arena, "SaturnRing", Vector3(-80.0, 40.0, -320.0), Vector3(140.0, 1.2, 140.0), Color(0.76, 0.68, 0.48))
+	return planets.size()
 
 
-static func _city_reserved(x: float, z: float) -> bool:
-	if absf(x) < 42.0 and absf(z) < 42.0:
-		return true
-	if x < -1860.0 and absf(z) < 22.0:
-		return true
-	return false
-
-
-static func _add_building(arena: Node3D, ix: int, iz: int, x: float, z: float) -> int:
-	var width := 26.0 + float(posmod(ix * 3 + iz, 16))
-	var depth := 26.0 + float(posmod(ix + iz * 4, 18))
-	var height := 32.0 + float(posmod(ix * 7 + iz * 5, 13)) * 12.0
-	var shade := 0.34 + float(posmod(ix + iz * 2, 6)) * 0.035
-	var color := Color(shade, shade + 0.015, shade + 0.03)
-	var added := 0
-	if posmod(ix + iz, 4) == 0:
-		var gap := 10.0
-		var side := maxf(6.0, (width - gap) * 0.5)
-		_add_box(arena, "BuildingL_%d_%d" % [ix, iz], Vector3(x - (gap + side) * 0.5, height * 0.5, z), Vector3(side, height, depth), color)
-		_add_box(arena, "BuildingR_%d_%d" % [ix, iz], Vector3(x + (gap + side) * 0.5, height * 0.5, z), Vector3(side, height, depth), color)
-		_add_box(arena, "BuildingTop_%d_%d" % [ix, iz], Vector3(x, height - 3.0, z), Vector3(width, 6.0, depth), color.lightened(0.06))
-		added += 3
-	else:
-		_add_box(arena, "Building_%d_%d" % [ix, iz], Vector3(x, height * 0.5, z), Vector3(width, height, depth), color)
-		added += 1
-	if posmod(ix * 2 + iz, 3) == 0:
-		_add_box(arena, "Roof_%d_%d" % [ix, iz], Vector3(x, height + 3.5, z), Vector3(width * 0.45, 7.0, depth * 0.4), color.lightened(0.1))
-		added += 1
-	if posmod(ix + iz * 3, 5) == 0:
-		_add_box(arena, "Antenna_%d_%d" % [ix, iz], Vector3(x + width * 0.2, height + 10.0, z), Vector3(1.2, 16.0, 1.2), Color(0.62, 0.58, 0.50))
-		added += 1
-	return added
-
-
-static func _add_bridge(arena: Node3D, node_name: String, pos: Vector3, size: Vector3) -> void:
-	_add_box(arena, node_name, pos, size, Color(0.46, 0.44, 0.40))
-	_add_box(arena, node_name + "_Rail", pos + Vector3(0.0, 1.4, 0.0), Vector3(size.x, 0.5, 0.45) if size.x > size.z else Vector3(0.45, 0.5, size.z), Color(0.58, 0.52, 0.42))
-
-
-static func _add_street_props(arena: Node3D, ix: int, iz: int, x: float, z: float) -> int:
-	var added := 0
-	var street := Vector3(x + 46.0, 0.0, z + 18.0)
-	if _city_reserved(street.x, street.z):
-		return 0
-	if posmod(ix + iz, 2) == 0:
-		_add_box(arena, "Crate_%d_%d" % [ix, iz], street + Vector3(0.0, 2.2, 0.0), Vector3(4.4, 4.4, 4.4), Color(0.50, 0.42, 0.32))
-		_add_box(arena, "CrateTop_%d_%d" % [ix, iz], street + Vector3(0.6, 5.6, 0.4), Vector3(3.2, 2.4, 3.2), Color(0.56, 0.46, 0.34))
-		added += 2
-	if posmod(ix * 3 + iz, 4) == 0:
-		_add_box(arena, "Pillar_%d_%d" % [ix, iz], Vector3(x - 40.0, 9.0, z + 36.0), Vector3(2.4, 18.0, 2.4), Color(0.48, 0.47, 0.44))
-		added += 1
-	if posmod(ix + iz * 2, 5) == 0:
-		_add_box(arena, "Sign_%d_%d" % [ix, iz], Vector3(x + 38.0, 14.0, z - 34.0), Vector3(10.0, 6.0, 0.7), Color(0.72, 0.58, 0.28))
-		_add_box(arena, "SignPost_%d_%d" % [ix, iz], Vector3(x + 38.0, 6.0, z - 34.0), Vector3(0.8, 12.0, 0.8), Color(0.40, 0.40, 0.42))
-		added += 2
-	if posmod(ix * 4 + iz, 6) == 0:
-		_add_box(arena, "Block_%d_%d" % [ix, iz], Vector3(x - 36.0, 5.0, z - 38.0), Vector3(14.0, 10.0, 8.0), Color(0.42, 0.40, 0.38))
-		added += 1
-	return added
+static func _add_death_border(arena: Node3D) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = "DeathBorder"
+	var mesh := SphereMesh.new()
+	mesh.radius = DEATH_RADIUS
+	mesh.height = DEATH_RADIUS * 2.0
+	mesh.radial_segments = 32
+	mesh.rings = 16
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.55, 0.08, 0.08, 0.08)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh_instance.material_override = material
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arena.add_child(mesh_instance)
 
 
 static func spawn_position(slot: int) -> Vector3:
@@ -133,7 +98,12 @@ static func spawn_position(slot: int) -> Vector3:
 		Vector3(6.0, 1.05, 4.0),
 		Vector3(0.0, 1.05, 4.0),
 	]
-	return spots[slot % spots.size()]
+	var spot := spots[slot % spots.size()]
+	var dx := spot.x - SPAWN_MOON_CENTER.x
+	var dz := spot.z - SPAWN_MOON_CENTER.z
+	var inside := SPAWN_MOON_RADIUS * SPAWN_MOON_RADIUS - dx * dx - dz * dz
+	var surface := SPAWN_MOON_CENTER.y + sqrt(maxf(inside, 0.0))
+	return Vector3(spot.x, surface + 1.05, spot.z)
 
 
 static func color_for_peer(peer_id: int) -> Color:
@@ -173,9 +143,33 @@ static func _add_box(parent: Node3D, node_name: String, pos: Vector3, size: Vect
 	parent.add_child(body)
 
 
+static func _add_sphere(parent: Node3D, node_name: String, pos: Vector3, radius: float, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = pos
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = radius
+	shape.shape = sphere
+	body.add_child(shape)
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
+	parent.add_child(body)
+
+
 static func _add_light(parent: Node3D) -> void:
 	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
+	sun.name = "SunLight"
 	sun.rotation_degrees = Vector3(-50.0, 35.0, 0.0)
 	sun.light_energy = 1.15
 	sun.shadow_enabled = false
