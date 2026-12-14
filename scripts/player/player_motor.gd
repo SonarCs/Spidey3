@@ -58,37 +58,20 @@ static func simulate(body: RigidBody3D, input: Dictionary, delta: float, cfg: Mo
 	body.linear_velocity = vel
 
 
-static func _apply_horizontal(vel: Vector3, wish: Vector3, grounded: bool, delta: float, cfg: MovementConfig) -> Vector3:
+static func _apply_horizontal(vel: Vector3, wish: Vector3, _grounded: bool, delta: float, cfg: MovementConfig) -> Vector3:
 	var horiz := Vector3(vel.x, 0.0, vel.z)
 	var speed := horiz.length()
-	if grounded:
-		if wish.length() < 0.01:
-			var drop := cfg.ground_friction * delta
-			if speed > 0.0:
-				horiz *= maxf(0.0, speed - drop) / speed
-		elif speed > cfg.move_speed + 0.05:
-			var dir := horiz.normalized()
-			var steer := clampf(cfg.ground_steer * delta, 0.0, 1.0)
-			dir = dir.lerp(wish.normalized(), steer)
-			if dir.length() > 0.001:
-				dir = dir.normalized()
-			var kept := maxf(cfg.move_speed, speed - cfg.ground_overspeed_friction * delta)
-			horiz = dir * kept
-			horiz = horiz.move_toward(wish.normalized() * kept, cfg.ground_accel * delta * 0.15)
-		else:
-			horiz = horiz.move_toward(wish.normalized() * cfg.move_speed, cfg.ground_accel * delta)
+	if wish.length() < 0.01:
+		var drop := cfg.ground_friction * delta
+		if speed > 0.0:
+			horiz *= maxf(0.0, speed - drop) / speed
 	else:
-		var before := speed
-		if wish.length() > 0.01:
-			horiz += wish.normalized() * cfg.air_accel * delta
-			var cap := cfg.move_speed if before <= cfg.move_speed else minf(before + cfg.air_accel * delta, cfg.air_speed_cap)
-			if before <= cfg.move_speed and horiz.length() > cfg.move_speed:
-				horiz = horiz.normalized() * cfg.move_speed
-			elif horiz.length() > cap:
-				horiz = horiz.normalized() * cap
-		if horiz.length() > cfg.air_speed_cap:
-			horiz = horiz.normalized() * cfg.air_speed_cap
-		horiz *= maxf(0.0, 1.0 - cfg.air_drag * delta)
+		# Acceleration adds along the input. Moving the other way first cancels existing speed.
+		horiz = _accelerate(horiz, wish, cfg.ground_accel, cfg.move_speed, delta)
+		speed = horiz.length()
+		if speed > cfg.move_speed + 0.05:
+			var drop := cfg.ground_overspeed_friction * delta
+			horiz *= maxf(0.0, speed - drop) / speed
 	vel.x = horiz.x
 	vel.z = horiz.z
 	return vel
@@ -96,25 +79,24 @@ static func _apply_horizontal(vel: Vector3, wish: Vector3, grounded: bool, delta
 
 static func _apply_air(vel: Vector3, wish: Vector3, delta: float, cfg: MovementConfig, hold_speed: bool) -> Vector3:
 	var horiz := Vector3(vel.x, 0.0, vel.z)
-	var speed := horiz.length()
 	if wish.length() > 0.01:
-		var dir := wish.normalized()
-		# Aerodynamic steering turns the body in the air without dropping carried speed.
-		horiz += dir * cfg.air_accel * delta
-		var steered_speed := horiz.length()
-		if speed > 0.35 and steered_speed > 0.001:
-			var turned := horiz.normalized().lerp(dir, clampf(cfg.air_steer * delta, 0.0, 1.0))
-			if turned.length() > 0.001:
-				horiz = turned.normalized() * maxf(steered_speed, speed)
-		if speed > cfg.air_speed_cap:
-			pass
-		elif horiz.length() > cfg.air_speed_cap:
-			horiz = horiz.normalized() * cfg.air_speed_cap
+		horiz = _accelerate(horiz, wish, cfg.air_accel, cfg.air_speed_cap, delta)
 	elif not hold_speed:
 		horiz *= maxf(0.0, 1.0 - cfg.air_drag * delta)
 	vel.x = horiz.x
 	vel.z = horiz.z
 	return vel
+
+
+static func _accelerate(horiz: Vector3, wish: Vector3, accel: float, cap: float, delta: float) -> Vector3:
+	var dir := wish.normalized()
+	var before := horiz.dot(dir)
+	horiz += dir * accel * wish.length() * delta
+	var after := horiz.dot(dir)
+	var limit := maxf(cap, before)
+	if after > limit:
+		horiz -= dir * (after - limit)
+	return horiz
 
 
 static func is_grounded(body: RigidBody3D, cfg: MovementConfig) -> bool:
