@@ -62,6 +62,8 @@ Controls: WASD or arrows to move, Space to jump, mouse to look, hold F to grappl
 
 Grapple values are in `config/default_grapple.tres`. Momentum values are in `config/default_movement.tres`.
 
+The rope is a stiff elastic. Speed away from the hook stretches it, and the stretch then pulls the player back. `spring_stiffness`, `spring_damping`, `max_stretch`, and `stretch_bounce` control that feel.
+
 ## Tests
 
 ```bash
@@ -78,6 +80,7 @@ bash tests/test_sync.sh
 bash tests/test_two_instance.sh
 bash tests/test_grapple.sh
 bash tests/test_grapple_ceiling.sh
+bash tests/test_grapple_elastic.sh
 bash tests/test_momentum.sh
 bash tests/test_grapple_sync.sh
 bash tests/test_tune.sh

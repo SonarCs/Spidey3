@@ -39,6 +39,8 @@ func _physics_process(delta: float) -> void:
 		_tick_momentum(player)
 	elif mode == "ceiling":
 		_tick_ceiling(player)
+	elif mode == "elastic":
+		_tick_elastic(player)
 	else:
 		_tick_grapple(player)
 
@@ -121,6 +123,69 @@ func _tick_ceiling(player: ArenaPlayer) -> void:
 			"anchor_y": player.grapple.anchor.y if player.grapple != null else 0.0,
 		})
 		get_tree().quit(0 if rose else 1)
+
+
+var _elastic_attach_time: float = -1.0
+var _elastic_early_vx: float = 0.0
+var _elastic_saw_early: bool = false
+var _elastic_peak_stretch: float = 0.0
+var _elastic_reversed: bool = false
+var _elastic_reverse_time: float = -1.0
+var _elastic_min_vx: float = 0.0
+var _elastic_target: String = ""
+
+
+func _tick_elastic(player: ArenaPlayer) -> void:
+	var aim := _aim_at(player, Vector3(-19.5, 3.4, 0.0))
+	var holding := _time >= 0.5 and _time < 1.7
+	session.scripted_input = {
+		"move_x": 0.0,
+		"move_z": 0.0,
+		"jump": false,
+		"yaw": aim.x,
+		"pitch": aim.y,
+		"grapple": holding,
+	}
+	if _time < 0.35:
+		return
+	if _phase == "wait":
+		player.global_position = Vector3(-4.0, 3.4, 0.0)
+		player.linear_velocity = Vector3(16.0, 0.0, 0.0)
+		_phase = "run"
+		Log.info("test", "elastic grapple setup", {"event": "elastic_setup", "pos": player.global_position})
+		return
+	if player.grapple != null and player.grapple.active:
+		if _elastic_attach_time < 0.0:
+			_elastic_attach_time = _time
+			_attached = true
+		var since := _time - _elastic_attach_time
+		var stretch := player.global_position.distance_to(player.grapple.anchor) - player.grapple.rope_length
+		_elastic_peak_stretch = maxf(_elastic_peak_stretch, stretch)
+		if since >= 0.04 and since <= 0.12 and not _elastic_saw_early:
+			_elastic_saw_early = true
+			_elastic_early_vx = player.linear_velocity.x
+		_elastic_min_vx = minf(_elastic_min_vx, player.linear_velocity.x)
+		if player.linear_velocity.x < -1.0 and not _elastic_reversed:
+			_elastic_reversed = true
+			_elastic_reverse_time = since
+	if _time >= 1.85 and not _done:
+		_done = true
+		var carried := _elastic_saw_early and _elastic_early_vx > 4.0
+		var stretched := _elastic_peak_stretch >= 0.2
+		var reversed_later := _elastic_reversed and _elastic_reverse_time >= 0.08
+		var ok := _attached and carried and stretched and reversed_later
+		Log.info("test", "elastic grapple result", {
+			"event": "elastic_test",
+			"ok": ok,
+			"attached": _attached,
+			"early_vx": _elastic_early_vx,
+			"peak_stretch": _elastic_peak_stretch,
+			"reversed": _elastic_reversed,
+			"reverse_time": _elastic_reverse_time,
+			"min_vx": _elastic_min_vx,
+			"anchor": player.grapple.anchor if player.grapple != null else Vector3.ZERO,
+		})
+		get_tree().quit(0 if ok else 1)
 
 
 func _tick_grapple(player: ArenaPlayer) -> void:

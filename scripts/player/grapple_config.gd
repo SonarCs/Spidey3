@@ -16,3 +16,7 @@ extends Resource
 @export var rope_slack: float = 0.02
 @export var swing_pump_scale: float = 1.0
 @export var attach_impulse: float = 8.0
+@export var spring_stiffness: float = 62.0
+@export var spring_damping: float = 5.5
+@export var max_stretch: float = 1.8
+@export var stretch_bounce: float = 0.22

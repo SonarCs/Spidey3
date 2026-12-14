@@ -18,6 +18,7 @@ extends RefCounted
 ##   --momentum-test
 ##   --grapple-demo
 ##   --grapple-ceiling-test
+##   --grapple-elastic-test
 ##   --dev-menu
 ##   --tune-test
 ##   --set-tune <group.key=value>
@@ -38,6 +39,7 @@ var grapple_test: bool = false
 var momentum_test: bool = false
 var grapple_demo: bool = false
 var grapple_ceiling_test: bool = false
+var grapple_elastic_test: bool = false
 var dev_menu: bool = false
 var tune_test: bool = false
 var set_tune: PackedStringArray = PackedStringArray()
@@ -95,6 +97,8 @@ static func parse(argv: PackedStringArray = OS.get_cmdline_user_args()) -> CliAr
 				args.grapple_demo = true
 			"--grapple-ceiling-test":
 				args.grapple_ceiling_test = true
+			"--grapple-elastic-test":
+				args.grapple_elastic_test = true
 			"--dev-menu":
 				args.dev_menu = true
 			"--tune-test":
