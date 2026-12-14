@@ -189,12 +189,19 @@ func _release() -> void:
 	if not active:
 		return
 	var vel := body.linear_velocity
+	var to_anchor := anchor - body.global_position
+	var dist := to_anchor.length()
+	# Reel pulls along the web while it is held. That inward pull is not swing
+	# momentum, so release keeps the tangent the player was swinging along.
+	if dist > 0.001 and dist >= rope_length - grapple_config.rope_slack:
+		var toward := to_anchor / dist
+		var inward := vel.dot(toward)
+		if inward > 0.0:
+			vel -= toward * inward
 	var before := vel.length()
-	if before > 0.05 and grapple_config.release_boost != 0.0:
-		vel += vel.normalized() * grapple_config.release_boost
-		if vel.y > 0.4:
-			vel.y += grapple_config.release_boost * 0.35
 	body.linear_velocity = vel
+	if body != null and "motor_state" in body:
+		body.motor_state["keep_release_velocity"] = true
 	active = false
 	_cooldown = grapple_config.attach_cooldown
 	Log.info("grapple", "grapple released", {

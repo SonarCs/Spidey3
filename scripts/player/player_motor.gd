@@ -30,6 +30,10 @@ static func simulate(body: RigidBody3D, input: Dictionary, delta: float, cfg: Mo
 	var jump := bool(input.get("jump", false))
 	var grounded := is_grounded(body, cfg)
 	var swinging := bool(motor_state.get("grapple_active", false))
+	var carrying := bool(motor_state.get("keep_release_velocity", false))
+	if swinging or grounded:
+		motor_state["keep_release_velocity"] = false
+		carrying = false
 
 	var basis_yaw := Basis(Vector3.UP, yaw)
 	var forward := -basis_yaw.z
@@ -44,7 +48,7 @@ static func simulate(body: RigidBody3D, input: Dictionary, delta: float, cfg: Mo
 	if jump and not jump_held and grounded:
 		vel.y = cfg.jump_speed
 
-	if not swinging:
+	if not swinging and not carrying:
 		vel = _apply_horizontal(vel, wish, grounded, delta, cfg)
 
 	motor_state["jump_held"] = jump

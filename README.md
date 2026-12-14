@@ -66,7 +66,7 @@ The web is a hitscan limited by `max_range`, which the F1 menu can change. A sma
 
 Grapple values are in `config/default_grapple.tres`. Momentum values are in `config/default_movement.tres`.
 
-The web stays taut, with no elastic stretch, and swings the player like a pendulum. Tangential speed is kept, gravity carries the arc, and movement input pumps the swing. Holding the web shortens it. `reel_speed`, `swing_accel`, `pull_accel`, and `max_range` can be changed from F1.
+The web stays taut, with no elastic stretch, and swings the player like a pendulum. Tangential speed is kept, gravity carries the arc, and movement input pumps the swing. Holding the web shortens it. Releasing keeps the swing velocity, and that horizontal speed stays until landing. `reel_speed`, `swing_accel`, `pull_accel`, and `max_range` can be changed from F1.
 
 ## Tests
 

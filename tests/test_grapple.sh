@@ -57,7 +57,11 @@ if not result.get("ok"):
     raise SystemExit(f"grapple result not ok: {result}")
 if float(result.get("swing_moved", 0)) < 0.45:
     raise SystemExit("swing did not move the player")
-print("grapple assertions passed", result.get("swing_moved"), result.get("speed_before_release"), result.get("speed_after_release"))
+horiz_at = float(result.get("horiz_at_release", 0))
+horiz_after = float(result.get("horiz_after_release", 0))
+if horiz_at >= 1.0 and float(result.get("release_y", 0)) >= 1.2 and horiz_after < horiz_at * 0.9:
+    raise SystemExit(f"release lost horizontal speed from {horiz_at} to {horiz_after}")
+print("grapple assertions passed", result.get("swing_moved"), result.get("speed_before_release"), result.get("speed_after_release"), horiz_at, horiz_after)
 PY
 
 echo "test_grapple: ok port=${PORT}"

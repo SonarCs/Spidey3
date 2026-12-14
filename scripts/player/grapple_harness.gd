@@ -14,6 +14,9 @@ var _swing_start: Vector3 = Vector3.ZERO
 var _peak_swing_speed: float = 0.0
 var _speed_before_release: float = 0.0
 var _speed_after_release: float = 0.0
+var _horiz_at_release: float = 0.0
+var _horiz_after_release: float = 0.0
+var _release_y: float = 0.0
 var _release_sampled: bool = false
 var _momentum_start_speed: float = 0.0
 var _momentum_end_speed: float = 0.0
@@ -262,9 +265,12 @@ func _tick_grapple(player: ArenaPlayer) -> void:
 	if _attached and player.grapple != null and not player.grapple.active and not _released:
 		_released = true
 		_speed_after_release = player.linear_velocity.length()
+		_horiz_at_release = Vector3(player.linear_velocity.x, 0.0, player.linear_velocity.z).length()
+		_release_y = player.global_position.y
 	if _released and not _release_sampled and _time >= 2.2:
 		_release_sampled = true
 		_speed_after_release = maxf(_speed_after_release, player.linear_velocity.length())
+		_horiz_after_release = Vector3(player.linear_velocity.x, 0.0, player.linear_velocity.z).length()
 	if mode == "demo":
 		return
 	if _time >= 2.45 and not _done:
@@ -276,7 +282,8 @@ func _finish_grapple(player: ArenaPlayer) -> void:
 	var attached_ok := _attached
 	var swung_ok := _swing_moved >= 0.45 and _peak_swing_speed >= 2.0
 	var released_ok := _released and _speed_before_release > 1.0 and _speed_after_release >= _speed_before_release * 0.7
-	var ok := attached_ok and swung_ok and released_ok
+	var carried_ok := _horiz_at_release < 1.0 or _release_y < 1.2 or _horiz_after_release >= _horiz_at_release * 0.9
+	var ok := attached_ok and swung_ok and released_ok and carried_ok
 	Log.info("test", "grapple result", {
 		"event": "grapple_test",
 		"ok": ok,
@@ -287,6 +294,9 @@ func _finish_grapple(player: ArenaPlayer) -> void:
 		"peak_swing_speed": _peak_swing_speed,
 		"speed_before_release": _speed_before_release,
 		"speed_after_release": _speed_after_release,
+		"horiz_at_release": _horiz_at_release,
+		"horiz_after_release": _horiz_after_release,
+		"release_y": _release_y,
 		"active": player.grapple.active if player.grapple != null else false,
 	})
 	get_tree().quit(0 if ok else 1)
