@@ -4,7 +4,7 @@ Multiplayer-first 3D physics combat sandbox. This increment is a two-player grey
 
 Godot 4.8 with the built-in Jolt Physics backend. Visuals are generated in code from built-in meshes and flat colors.
 
-The arena is a floating solar system in a black void. Planets are large floating spheres to grapple around. The system is about a quarter of the previous map size, inside a spherical death border about half the previous map size. Leaving that border respawns the player. Each player is a human model holding a lightsaber. First person shows two hands and the lightsaber in the right hand, without the local body. The blade points where you look. Hold left click to swing it with the mouse, and release left click to snap it back to screen center. Right click throws the sword and pulls nearby crates toward you. Right click again pulls back the last thrown object. A thrown sword stays lit for 10 seconds.
+The arena is a floating solar system in a black void. Planets are large floating spheres to grapple around. The system is about a quarter of the previous map size, inside a spherical death border about half the previous map size. Leaving that border respawns the player. Each player is a human model holding a lightsaber. First person shows two hands and the lightsaber in the right hand, without the local body. The blade points where you look. Hold left click to swing it with the mouse, and release left click to snap it back to screen center. Right click throws the sword and pulls nearby crates toward you. Right click again pulls back the last thrown object with a strong pull that accelerates. A thrown sword stays lit for 10 seconds.
 
 ## Requirements
 

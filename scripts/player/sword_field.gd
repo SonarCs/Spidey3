@@ -9,7 +9,9 @@ const LIT_SECONDS := 10.0
 const THROW_SPEED := 28.0
 const PULL_RADIUS := 14.0
 const PULL_SPEED := 12.0
-const RECALL_SPEED := 24.0
+const RECALL_SPEED := 42.0
+const RECALL_ACCEL := 160.0
+const RECALL_MAX_SPEED := 180.0
 const CATCH_DISTANCE := 1.8
 const PROP_COUNT := 6
 
@@ -19,6 +21,7 @@ var props: Array[RigidBody3D] = []
 var swords: Dictionary = {} # owner peer id -> RigidBody3D
 var _sword_age: Dictionary = {}
 var _recalling: Dictionary = {}
+var _recall_speed: Dictionary = {}
 var _last_thrown: Dictionary = {} # owner peer id -> Node3D
 var _right_was_down: Dictionary = {}
 var _pull_left: Dictionary = {}
@@ -266,6 +269,7 @@ func _step_pull(player: ArenaPlayer, delta: float) -> void:
 func _begin_recall(player: ArenaPlayer) -> void:
 	var pid := player.peer_id
 	_recalling[pid] = true
+	_recall_speed[pid] = RECALL_SPEED
 	var target: Node3D = _last_thrown.get(pid)
 	Log.info("sword", "pulling last thrown object", {
 		"event": "sword_recall",
@@ -292,9 +296,12 @@ func _step_recall(player: ArenaPlayer, delta: float) -> void:
 		body.freeze = true
 		body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		if distance > 0.05:
+			var speed := float(_recall_speed.get(pid, RECALL_SPEED))
+			speed = minf(speed + RECALL_ACCEL * delta, RECALL_MAX_SPEED)
+			_recall_speed[pid] = speed
 			body.global_position = body.global_position.move_toward(
 				player.global_position + Vector3(0.0, 0.4, 0.0),
-				RECALL_SPEED * delta,
+				speed * delta,
 			)
 			offset = player.global_position + Vector3(0.0, 0.4, 0.0) - body.global_position
 			distance = offset.length()
@@ -303,7 +310,11 @@ func _step_recall(player: ArenaPlayer, delta: float) -> void:
 			_free_sword(pid)
 			player.sword_held = true
 			_last_thrown.erase(pid)
-			Log.info("sword", "sword caught", {"event": "sword_caught", "peer": pid})
+			Log.info("sword", "sword caught", {
+				"event": "sword_caught",
+				"peer": pid,
+				"recall_speed": float(_recall_speed.get(pid, RECALL_SPEED)),
+			})
 		elif swords.has(pid):
 			if target is RigidBody3D:
 				var landed := target as RigidBody3D
