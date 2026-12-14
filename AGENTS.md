@@ -8,7 +8,7 @@ This project is a multiplayer-first 3D physics combat sandbox in Godot 4.8, GDSc
 - Modular files, text assets (`.tscn`, `.tres`, scripts), minimal dependencies.
 - Scenes and the arena are generated in code. Keep `scenes/main.tscn` as a thin bootstrap.
 - Primitive visuals only: built-in meshes and flat colors. No art pipeline.
-- Each player is a human model holding a lightsaber. First person hides the local body and name label, and shows two hands with the lightsaber in the right hand. The first-person blade points where the player is looking. Holding left click swings the blade with mouse movement, and releasing left click snaps it back to screen center quickly. Sword aim offsets and look pitch are sent with input and replicated in snapshots.
+- Each player is a human model holding a lightsaber. First person hides the local body and name label, and shows two hands with the lightsaber in the right hand. The first-person blade points where the player is looking. Holding left click swings the blade with mouse movement, and releasing left click snaps it back to screen center quickly. Sword aim offsets and look pitch are sent with input and replicated in snapshots. Right click throws the held sword and pulls nearby loose objects toward the player. Right click again pulls back the last thrown object. A thrown blade stays lit for 10 seconds. Loose crates near spawn are the nearby objects. Thrown swords and crate transforms are replicated in the world snapshot.
 - The arena is a floating solar system in a black void. Planets are large floating spheres, about a quarter of the previous map size. A spherical death border, about half the previous map size, respawns a player who leaves it.
 - Do not add progression, matchmaking, inventory, cosmetics, or production UI unless asked.
 
@@ -76,8 +76,8 @@ Two agents should edit different rows. If a change needs another row, keep the e
 
 Contracts:
 
-- Input dictionary keys: `seq`, `move_x`, `move_z`, `jump`, `yaw`, `pitch`, `grapple`, `sword_yaw`, `sword_pitch`.
-- Snapshot fields: `id`, `pos`, `vel`, `yaw`, `pitch`, `sword_yaw`, `sword_pitch`, `grounded`, `seq`, `grapple_active`, `grapple_anchor`, `grapple_length`.
+- Input dictionary keys: `seq`, `move_x`, `move_z`, `jump`, `yaw`, `pitch`, `grapple`, `sword_yaw`, `sword_pitch`, `sword_throw`.
+- Snapshot fields: `id`, `pos`, `vel`, `yaw`, `pitch`, `sword_yaw`, `sword_pitch`, `sword_held`, `grounded`, `seq`, `grapple_active`, `grapple_anchor`, `grapple_length`.
 - Log with `Log.info(tag, msg, fields)` and include an `event` field for anything tests wait on.
 - Arena collision layer is 1. Player collision layer is 2, mask 1 and 2.
 

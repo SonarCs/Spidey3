@@ -15,6 +15,7 @@ var replicated_yaw: float = 0.0
 var replicated_pitch: float = 0.0
 var sword_yaw: float = 0.0
 var sword_pitch: float = 0.0
+var sword_held: bool = true
 var right_arm: Node3D
 
 var motor_state: Dictionary = {"jump_held": false, "grounded": false}
@@ -50,7 +51,7 @@ func _ready() -> void:
 	linear_damp = 0.0
 	angular_damp = 0.0
 	collision_layer = 2
-	collision_mask = 1 | 2
+	collision_mask = 1 | 2 | 4
 	var mat := PhysicsMaterial.new()
 	mat.friction = 0.0
 	mat.bounce = 0.0
@@ -144,13 +145,14 @@ func simulate_tick(delta: float) -> void:
 	_apply_sword_pose()
 
 
-func apply_snapshot(pos: Vector3, vel: Vector3, yaw: float, on_floor: bool, seq: int, grapple_active: bool = false, grapple_anchor: Vector3 = Vector3.ZERO, grapple_length: float = 0.0, pitch: float = 0.0, next_sword_yaw: float = 0.0, next_sword_pitch: float = 0.0) -> void:
+func apply_snapshot(pos: Vector3, vel: Vector3, yaw: float, on_floor: bool, seq: int, grapple_active: bool = false, grapple_anchor: Vector3 = Vector3.ZERO, grapple_length: float = 0.0, pitch: float = 0.0, next_sword_yaw: float = 0.0, next_sword_pitch: float = 0.0, next_sword_held: bool = true) -> void:
 	_target_position = pos
 	_target_yaw = yaw
 	replicated_yaw = yaw
 	replicated_pitch = pitch
 	sword_yaw = next_sword_yaw
 	sword_pitch = next_sword_pitch
+	sword_held = next_sword_held
 	grounded = on_floor
 	last_seq = seq
 	linear_velocity = vel
@@ -173,6 +175,9 @@ func _apply_sword_pose() -> void:
 		yaw_offset = camera_rig.sword_yaw
 		pitch_offset = camera_rig.sword_pitch
 	PlayerAvatar.apply_pose(right_arm, pitch, yaw_offset, pitch_offset)
+	PlayerAvatar.set_saber_visible(right_arm, sword_held)
+	if camera_rig != null:
+		camera_rig.set_held_sword_visible(sword_held)
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -200,6 +205,7 @@ func snapshot_dict() -> Dictionary:
 		"pitch": replicated_pitch,
 		"sword_yaw": sword_yaw,
 		"sword_pitch": sword_pitch,
+		"sword_held": sword_held,
 		"grounded": grounded,
 		"seq": last_seq,
 		"grapple_active": grapple.active if grapple != null else false,

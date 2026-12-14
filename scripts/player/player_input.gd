@@ -18,6 +18,7 @@ func sample() -> Dictionary:
 	var move_z := 0.0
 	var jump := false
 	var grapple := false
+	var sword_throw := false
 	if auto_move:
 		# Walk forward in local look space so a session shows displacement.
 		move_z = 1.0
@@ -34,4 +35,5 @@ func sample() -> Dictionary:
 			move_x -= 1.0
 		jump = Input.is_physical_key_pressed(KEY_SPACE)
 		grapple = Input.is_physical_key_pressed(KEY_F)
-	return PlayerMotor.make_input(seq, move_x, move_z, jump, yaw, pitch, grapple, sword_yaw, sword_pitch)
+		sword_throw = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	return PlayerMotor.make_input(seq, move_x, move_z, jump, yaw, pitch, grapple, sword_yaw, sword_pitch, sword_throw)

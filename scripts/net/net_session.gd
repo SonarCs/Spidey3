@@ -33,6 +33,7 @@ var slots: Dictionary = {} # peer_id -> int
 var next_slot: int = 0
 
 var sampler: PlayerInputSampler
+var sword_field: SwordField
 var use_scripted_input: bool = false
 var scripted_input: Dictionary = {}
 var scripted_seq: int = 0
@@ -77,6 +78,7 @@ func host(port: int) -> Error:
 		"physics_engine": engine_name,
 		"event": "host_listening",
 	})
+	_ensure_sword_field()
 	_spawn_player(1)
 	return OK
 
@@ -95,6 +97,7 @@ func join(ip: String, port: int) -> Error:
 		return err
 	multiplayer.multiplayer_peer = peer
 	_started = true
+	_ensure_sword_field()
 	Log.info("net", "join started", {"ip": ip, "port": port, "event": "join_started"})
 	return OK
 
@@ -192,6 +195,8 @@ func _physics_process(delta: float) -> void:
 				session_failed.emit(_join_timeout_reason())
 		return
 	_submit_local_input()
+	if multiplayer.is_server() and sword_field != null:
+		sword_field.server_step(delta, players)
 	if multiplayer.is_server():
 		_snapshot_tick += 1
 		_broadcast_snapshot()
@@ -230,6 +235,7 @@ func _submit_local_input() -> void:
 			bool(scripted_input.get("grapple", false)),
 			float(scripted_input.get("sword_yaw", 0.0)),
 			float(scripted_input.get("sword_pitch", 0.0)),
+			bool(scripted_input.get("sword_throw", false)),
 		)
 	if multiplayer.is_server():
 		_store_input(local_id, packet)
@@ -245,6 +251,7 @@ func _submit_local_input() -> void:
 			bool(packet["grapple"]),
 			float(packet.get("sword_yaw", 0.0)),
 			float(packet.get("sword_pitch", 0.0)),
+			bool(packet.get("sword_throw", false)),
 		)
 
 
@@ -256,7 +263,7 @@ func _store_input(peer_id: int, packet: Dictionary) -> void:
 
 
 @rpc("any_peer", "unreliable_ordered")
-func submit_input(seq: int, move_x: float, move_z: float, jump: bool, yaw: float, pitch: float, grapple: bool, sword_yaw: float = 0.0, sword_pitch: float = 0.0) -> void:
+func submit_input(seq: int, move_x: float, move_z: float, jump: bool, yaw: float, pitch: float, grapple: bool, sword_yaw: float = 0.0, sword_pitch: float = 0.0, sword_throw: bool = false) -> void:
 	if not multiplayer.is_server():
 		return
 	var sender := multiplayer.get_remote_sender_id()
@@ -265,7 +272,7 @@ func submit_input(seq: int, move_x: float, move_z: float, jump: bool, yaw: float
 	var move := Vector2(move_x, move_z)
 	if move.length() > 1.0:
 		move = move.normalized()
-	var packet := PlayerMotor.make_input(seq, move.x, move.y, jump, yaw, pitch, grapple, sword_yaw, sword_pitch)
+	var packet := PlayerMotor.make_input(seq, move.x, move.y, jump, yaw, pitch, grapple, sword_yaw, sword_pitch, sword_throw)
 	_store_input(sender, packet)
 
 
@@ -328,6 +335,7 @@ func snapshot(tick: int, states: Array) -> void:
 			float(item.get("pitch", 0.0)),
 			float(item.get("sword_yaw", 0.0)),
 			float(item.get("sword_pitch", 0.0)),
+			bool(item.get("sword_held", true)),
 		)
 
 
@@ -339,6 +347,28 @@ func _broadcast_snapshot() -> void:
 		var player: ArenaPlayer = players[pid]
 		states.append(player.snapshot_dict())
 	snapshot.rpc(_snapshot_tick, states)
+	if sword_field != null and not multiplayer.get_peers().is_empty():
+		world_snapshot.rpc(sword_field.snapshot())
+
+
+@rpc("authority", "unreliable_ordered")
+func world_snapshot(state: Dictionary) -> void:
+	if multiplayer.is_server():
+		return
+	if sword_field != null:
+		sword_field.apply_snapshot(state)
+
+
+func _ensure_sword_field() -> void:
+	if sword_field != null or players_root == null:
+		return
+	var world := players_root.get_parent() as Node3D
+	if world == null:
+		return
+	sword_field = SwordField.new()
+	sword_field.name = "SwordField"
+	world.add_child(sword_field)
+	sword_field.setup(self, multiplayer.is_server())
 
 
 func _spawn_player(peer_id: int) -> void:

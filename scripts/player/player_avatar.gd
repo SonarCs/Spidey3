@@ -38,6 +38,14 @@ static func build(visual: Node3D, tint: Color) -> Dictionary:
 	return {"torso": torso, "right_arm": right_arm}
 
 
+static func set_saber_visible(right_arm: Node3D, held: bool) -> void:
+	if right_arm == null:
+		return
+	var saber := right_arm.get_node_or_null("Lightsaber") as Node3D
+	if saber != null:
+		saber.visible = held
+
+
 static func apply_pose(right_arm: Node3D, look_pitch: float, sword_yaw: float, sword_pitch: float) -> void:
 	if right_arm == null:
 		return

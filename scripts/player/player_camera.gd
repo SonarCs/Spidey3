@@ -97,6 +97,14 @@ func _process(delta: float) -> void:
 		owner_player._apply_sword_pose()
 
 
+func set_held_sword_visible(held: bool) -> void:
+	if _sword_pivot == null:
+		return
+	var saber := _sword_pivot.find_child("Lightsaber", true, false) as Node3D
+	if saber != null:
+		saber.visible = held
+
+
 func _apply_sword_view() -> void:
 	if _sword_pivot == null:
 		return
