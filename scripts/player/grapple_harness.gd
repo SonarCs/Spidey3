@@ -41,6 +41,8 @@ func _physics_process(delta: float) -> void:
 		_tick_ceiling(player)
 	elif mode == "elastic":
 		_tick_elastic(player)
+	elif mode == "range":
+		_tick_range(player)
 	else:
 		_tick_grapple(player)
 
@@ -133,6 +135,47 @@ var _elastic_reversed: bool = false
 var _elastic_reverse_time: float = -1.0
 var _elastic_min_vx: float = 0.0
 var _elastic_target: String = ""
+
+
+var _range_distance: float = 0.0
+var _range_target: String = ""
+
+
+func _tick_range(player: ArenaPlayer) -> void:
+	var aim := _aim_at(player, Vector3(0.0, ArenaBuilder.CEILING_UNDERSIDE, 0.0))
+	var holding := _time >= 0.45 and _time < 0.9
+	session.scripted_input = {
+		"move_x": 0.0,
+		"move_z": 0.0,
+		"jump": false,
+		"yaw": aim.x,
+		"pitch": aim.y,
+		"grapple": holding,
+	}
+	if _time < 0.3:
+		return
+	if _phase == "wait":
+		player.global_position = Vector3(0.0, ArenaBuilder.CEILING_UNDERSIDE - 48.0, 0.0)
+		player.linear_velocity = Vector3.ZERO
+		_phase = "run"
+		Log.info("test", "range grapple setup", {"event": "range_setup", "pos": player.global_position})
+		return
+	if player.grapple != null and player.grapple.active and not _attached:
+		_attached = true
+		var origin := player.global_position + Vector3.UP * GameConfig.grapple.aim_origin_height
+		_range_distance = origin.distance_to(player.grapple.anchor)
+		_range_target = "attached"
+	if _time >= 1.1 and not _done:
+		_done = true
+		var ok := _attached and _range_distance > 28.0
+		Log.info("test", "range grapple result", {
+			"event": "range_test",
+			"ok": ok,
+			"attached": _attached,
+			"distance": _range_distance,
+			"anchor": player.grapple.anchor if player.grapple != null else Vector3.ZERO,
+		})
+		get_tree().quit(0 if ok else 1)
 
 
 func _tick_elastic(player: ArenaPlayer) -> void:

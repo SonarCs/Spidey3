@@ -60,6 +60,8 @@ Useful flags after `--`:
 
 Controls: WASD or arrows to move, Space to jump, mouse to look, hold F to grapple toward the aim point, release F to let go and keep velocity, V to toggle first-person and third-person, F1 to open the developer tuning menu, Escape to release the mouse, click to capture it again.
 
+The grapple is a hitscan with no range limit. A small crosshair marks the aim point.
+
 `--set-tune movement.move_speed=12` changes a tuning value on the host and replicates it. `--dev-menu` opens the menu at start.
 
 Grapple values are in `config/default_grapple.tres`. Momentum values are in `config/default_movement.tres`.
@@ -83,6 +85,7 @@ bash tests/test_two_instance.sh
 bash tests/test_grapple.sh
 bash tests/test_grapple_ceiling.sh
 bash tests/test_grapple_elastic.sh
+bash tests/test_grapple_range.sh
 bash tests/test_momentum.sh
 bash tests/test_grapple_sync.sh
 bash tests/test_tune.sh

@@ -27,6 +27,7 @@ func setup(movement: MovementConfig, body_mesh: MeshInstance3D, start_third: boo
 	camera.near = 0.05
 	camera.far = 16000.0
 	add_child(camera)
+	_build_crosshair()
 	_apply_mode()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -64,6 +65,35 @@ func _process(_delta: float) -> void:
 	rotation = Vector3(0.0, yaw, 0.0)
 	if camera != null:
 		camera.rotation = Vector3(pitch, 0.0, 0.0)
+
+
+func _build_crosshair() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "Crosshair"
+	layer.layer = 10
+	add_child(layer)
+	var root := Control.new()
+	root.name = "Root"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+	var color := Color(0.95, 0.95, 0.92, 0.9)
+	_add_crosshair_bar(root, Vector2(-7, -1), Vector2(5, 2), color)
+	_add_crosshair_bar(root, Vector2(2, -1), Vector2(5, 2), color)
+	_add_crosshair_bar(root, Vector2(-1, -7), Vector2(2, 5), color)
+	_add_crosshair_bar(root, Vector2(-1, 2), Vector2(2, 5), color)
+
+
+func _add_crosshair_bar(root: Control, offset: Vector2, size: Vector2, color: Color) -> void:
+	var bar := ColorRect.new()
+	bar.color = color
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.set_anchors_preset(Control.PRESET_CENTER)
+	bar.offset_left = offset.x
+	bar.offset_top = offset.y
+	bar.offset_right = offset.x + size.x
+	bar.offset_bottom = offset.y + size.y
+	root.add_child(bar)
 
 
 func _apply_mode() -> void:

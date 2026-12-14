@@ -76,7 +76,8 @@ func _try_attach(input: Dictionary) -> void:
 	var space := body.get_world_3d().direct_space_state
 	if space == null:
 		return
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * grapple_config.max_range)
+	# Hitscan with no practical range limit. The far point only has to clear the arena.
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 100000.0)
 	query.exclude = [body.get_rid()]
 	query.collision_mask = 1
 	query.collide_with_areas = false

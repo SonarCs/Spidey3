@@ -102,7 +102,7 @@ func _begin_session(as_host: bool, ip: String, port: int) -> void:
 	session.session_failed.connect(_on_session_failed)
 	session.session_connected.connect(_on_session_connected)
 	session.player_count_changed.connect(_on_player_count_changed)
-	if as_host and (args.grapple_test or args.momentum_test or args.grapple_demo or args.grapple_ceiling_test or args.grapple_elastic_test):
+	if as_host and (args.grapple_test or args.momentum_test or args.grapple_demo or args.grapple_ceiling_test or args.grapple_elastic_test or args.grapple_range_test):
 		var harness := GrappleHarness.new()
 		harness.name = "GrappleHarness"
 		harness.session = session
@@ -114,6 +114,8 @@ func _begin_session(as_host: bool, ip: String, port: int) -> void:
 			harness.mode = "ceiling"
 		elif args.grapple_elastic_test:
 			harness.mode = "elastic"
+		elif args.grapple_range_test:
+			harness.mode = "range"
 		else:
 			harness.mode = "grapple"
 		add_child(harness)
