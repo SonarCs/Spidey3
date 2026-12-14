@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A fast grapple away from the hook should stretch, then pull the other way.
+# A fast grapple away from the hook should give slightly, then catch firmly.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
@@ -42,16 +42,16 @@ with open(sys.argv[1], encoding="utf-8") as fh:
             result = rec
 if attached is None or result is None:
     raise SystemExit("missing elastic attach or result")
-if attached.get("target") != "WallWest":
-    raise SystemExit(f"expected a west wall attach, got {attached.get('target')}")
+if attached.get("target") != "PlatformB":
+    raise SystemExit(f"expected a platform attach, got {attached.get('target')}")
 if not result.get("ok"):
     raise SystemExit(f"elastic grapple did not stretch then reverse: {result}")
-if float(result.get("early_vx", 0)) <= 4.0:
-    raise SystemExit(f"momentum was cancelled immediately: {result}")
-if float(result.get("peak_stretch", 0)) < 0.2:
-    raise SystemExit(f"rope did not stretch: {result}")
-if float(result.get("reverse_time", 0)) < 0.08:
-    raise SystemExit(f"direction reversed before the rope stretched: {result}")
+if float(result.get("peak_stretch", 0)) < 0.02:
+    raise SystemExit(f"rope did not give slightly: {result}")
+if float(result.get("peak_stretch", 0)) > 0.45:
+    raise SystemExit(f"rope stretched too far: {result}")
+if float(result.get("reverse_time", 0)) > 0.25:
+    raise SystemExit(f"rope stayed loose too long: {result}")
 print("elastic grapple assertions passed", result.get("early_vx"), result.get("peak_stretch"), result.get("reverse_time"))
 PY
 

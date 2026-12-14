@@ -42,8 +42,8 @@ with open(sys.argv[1], encoding="utf-8") as fh:
             result = rec
 if attached is None or result is None:
     raise SystemExit("missing ceiling attach or result")
-if attached.get("target") != "Ceiling":
-    raise SystemExit(f"expected a ceiling attach, got {attached.get('target')}")
+if attached.get("target") != "PlatformA":
+    raise SystemExit(f"expected an overhead attach, got {attached.get('target')}")
 if not result.get("ok"):
     raise SystemExit(f"ceiling grapple did not lift the player: {result}")
 if float(result.get("peak_y", 0)) < float(result.get("start_y", 0)) + 1.6:

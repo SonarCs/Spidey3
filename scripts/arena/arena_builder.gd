@@ -15,15 +15,7 @@ static func build(parent: Node3D) -> Node3D:
 	arena.name = "Arena"
 	parent.add_child(arena)
 
-	_add_box(arena, "Floor", Vector3(0.0, -FLOOR_SIZE.y * 0.5, 0.0), FLOOR_SIZE, Color(0.42, 0.43, 0.45))
-	_add_box(arena, "Ceiling", Vector3(0.0, WALL_HEIGHT + 0.5, 0.0), Vector3(FLOOR_SIZE.x, 1.0, FLOOR_SIZE.z), Color(0.32, 0.33, 0.36))
-
-	var half := FLOOR_SIZE.x * 0.5
-	var wall_y := WALL_HEIGHT * 0.5
-	_add_box(arena, "WallNorth", Vector3(0.0, wall_y, -half), Vector3(FLOOR_SIZE.x + WALL_THICKNESS, WALL_HEIGHT, WALL_THICKNESS), Color(0.28, 0.30, 0.34))
-	_add_box(arena, "WallSouth", Vector3(0.0, wall_y, half), Vector3(FLOOR_SIZE.x + WALL_THICKNESS, WALL_HEIGHT, WALL_THICKNESS), Color(0.28, 0.30, 0.34))
-	_add_box(arena, "WallWest", Vector3(-half, wall_y, 0.0), Vector3(WALL_THICKNESS, WALL_HEIGHT, FLOOR_SIZE.z), Color(0.25, 0.27, 0.31))
-	_add_box(arena, "WallEast", Vector3(half, wall_y, 0.0), Vector3(WALL_THICKNESS, WALL_HEIGHT, FLOOR_SIZE.z), Color(0.25, 0.27, 0.31))
+	_add_box(arena, "Floor", Vector3(0.0, -FLOOR_SIZE.y * 0.5, 0.0), FLOOR_SIZE, Color(0.02, 0.02, 0.02))
 
 	# Nearby anchors so a swing can start close to spawn.
 	_add_box(arena, "PlatformA", Vector3(0.0, 6.5, -2.0), Vector3(7.0, 1.0, 5.0), Color(0.55, 0.56, 0.58))
@@ -200,9 +192,9 @@ static func _add_light(parent: Node3D) -> void:
 	env_node.name = "Environment"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.16, 0.18, 0.22)
+	env.background_color = Color(0.0, 0.0, 0.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.57, 0.62)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_color = Color(0.42, 0.43, 0.46)
+	env.ambient_light_energy = 0.55
 	env_node.environment = env
 	parent.add_child(env_node)

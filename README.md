@@ -4,7 +4,7 @@ Multiplayer-first 3D physics combat sandbox. This increment is a two-player grey
 
 Godot 4.8 with the built-in Jolt Physics backend. Visuals are generated in code from built-in meshes and flat colors.
 
-The arena is a large room, 100 times the original size, laid out as a rough city with large buildings, arches, bridges, and street props to grapple through and around. First person shows the view without the local body or facing box.
+The arena is a large open city in a black void, with large buildings, arches, bridges, and street props to grapple through and around. First person shows the view without the local body or facing box.
 
 ## Requirements
 
@@ -60,7 +60,7 @@ Useful flags after `--`:
 
 Controls: WASD or arrows to move, Space to jump, mouse to look, hold F to grapple toward the aim point, release F to let go and keep velocity, V to toggle first-person and third-person, F1 to open the developer tuning menu, Escape to release the mouse, click to capture it again.
 
-The grapple is a hitscan with no range limit. A small crosshair marks the aim point.
+The grapple is a hitscan limited by `max_range`, which the F1 menu can change. A small crosshair marks the aim point. The rope pulls firmly, with only a slight elastic give.
 
 `--set-tune movement.move_speed=12` changes a tuning value on the host and replicates it. `--dev-menu` opens the menu at start.
 

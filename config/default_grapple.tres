@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-max_range = 28.0
+max_range = 140.0
 min_length = 1.6
 reel_speed = 11.0
 pull_accel = 80.0
@@ -17,7 +17,7 @@ aim_origin_height = 0.55
 rope_slack = 0.02
 swing_pump_scale = 1.0
 attach_impulse = 8.0
-spring_stiffness = 62.0
-spring_damping = 5.5
-max_stretch = 1.8
-stretch_bounce = 0.22
+spring_stiffness = 140.0
+spring_damping = 12.0
+max_stretch = 0.35
+stretch_bounce = 0.04

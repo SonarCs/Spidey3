@@ -76,8 +76,8 @@ func _try_attach(input: Dictionary) -> void:
 	var space := body.get_world_3d().direct_space_state
 	if space == null:
 		return
-	# Hitscan with no practical range limit. The far point only has to clear the arena.
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 100000.0)
+	var reach := maxf(grapple_config.max_range, 1.0)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * reach)
 	query.exclude = [body.get_rid()]
 	query.collision_mask = 1
 	query.collide_with_areas = false
@@ -104,7 +104,7 @@ func _try_attach(input: Dictionary) -> void:
 		# Motion already heading toward the hook still gets the attach tug.
 		var impulse := grapple_config.attach_impulse
 		if closing < 0.0:
-			impulse *= 0.2
+			impulse *= 0.75
 		body.linear_velocity += toward * impulse
 	Log.info("grapple", "grapple attached", {
 		"event": "grapple_attached",
@@ -125,17 +125,16 @@ func _swing(input: Dictionary, delta: float) -> void:
 		return
 	var toward := to_anchor / dist
 	var stretch := dist - rope_length
-	# Stiff elastic: tension grows with stretch, so outward momentum is absorbed
-	# before the rope accelerates the player back toward the anchor.
+	# Strong pull, with only a slight elastic give. Momentum stays mostly tangential.
+	var pull := grapple_config.pull_accel
+	if stretch > -grapple_config.rope_slack:
+		pull += grapple_config.reel_speed
+	vel += toward * pull * delta
 	if stretch > 0.0:
 		var radial_speed := vel.dot(toward)
-		var accel := stretch * grapple_config.spring_stiffness
-		accel -= radial_speed * grapple_config.spring_damping
-		var taut := clampf(stretch / maxf(grapple_config.max_stretch, 0.01), 0.2, 1.0)
-		accel += grapple_config.pull_accel * taut
-		accel += grapple_config.reel_speed * 0.35
-		vel += toward * accel * delta
-	if stretch > 0.0 and toward.y > 0.15 and vel.y < toward.y * grapple_config.attach_impulse:
+		vel += toward * stretch * grapple_config.spring_stiffness * delta
+		vel -= toward * radial_speed * grapple_config.spring_damping * delta
+	if toward.y > 0.15 and vel.y < toward.y * grapple_config.attach_impulse:
 		vel.y += toward.y * grapple_config.pull_accel * delta
 	var move := Vector2(float(input.get("move_x", 0.0)), float(input.get("move_z", 0.0)))
 	if move.length() > 1.0:
@@ -151,13 +150,21 @@ func _swing(input: Dictionary, delta: float) -> void:
 			vel += tangent.normalized() * grapple_config.swing_accel * grapple_config.swing_pump_scale * delta * move.length()
 	var offset := body.global_position - anchor
 	var current := offset.length()
-	var limit := rope_length + grapple_config.max_stretch
-	if current > limit and current > 0.001:
+	if current > rope_length and current > 0.001:
 		var away := offset / current
-		body.global_position = anchor + away * limit
-		var radial := vel.dot(away)
-		if radial > 0.0:
-			vel -= away * radial * (1.0 + grapple_config.stretch_bounce)
+		var limit := rope_length + grapple_config.max_stretch
+		if current > limit:
+			body.global_position = anchor + away * limit
+			var radial := vel.dot(away)
+			if radial > 0.0:
+				vel -= away * radial * (1.0 + grapple_config.stretch_bounce)
+		else:
+			# Slight give while the rope stretches. Outgoing speed is kept for a moment.
+			var held := rope_length + (current - rope_length) * 0.78
+			body.global_position = anchor + away * held
+			var outward := vel.dot(away)
+			if outward > 0.0:
+				vel -= away * outward * 0.22
 	if vel.length() > grapple_config.max_swing_speed:
 		vel = vel.normalized() * grapple_config.max_swing_speed
 	body.linear_velocity = vel

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A grapple should attach to a target farther away than the old range limit.
+# A grapple should attach within max_range, including targets past the old short limit.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
@@ -42,10 +42,10 @@ with open(sys.argv[1], encoding="utf-8") as fh:
             result = rec
 if attached is None or result is None:
     raise SystemExit("missing range attach or result")
-if attached.get("target") != "Ceiling":
-    raise SystemExit(f"expected a ceiling attach, got {attached.get('target')}")
 if float(result.get("distance", 0)) <= 28.0:
-    raise SystemExit(f"attach was not beyond the old range: {result}")
+    raise SystemExit(f"attach was not beyond the old short range: {result}")
+if float(result.get("distance", 0)) > 140.0:
+    raise SystemExit(f"attach exceeded the default max range: {result}")
 print("range grapple assertions passed", result.get("distance"), attached.get("target"))
 PY
 

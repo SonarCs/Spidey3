@@ -87,7 +87,7 @@ var _ceiling_target: String = ""
 
 
 func _tick_ceiling(player: ArenaPlayer) -> void:
-	var aim := _aim_at(player, Vector3(0.0, ArenaBuilder.CEILING_UNDERSIDE, 0.0))
+	var aim := _aim_at(player, Vector3(0.0, 6.5, -2.0))
 	var holding := _time >= 0.5 and _time < 1.7
 	session.scripted_input = {
 		"move_x": 0.0,
@@ -100,7 +100,7 @@ func _tick_ceiling(player: ArenaPlayer) -> void:
 	if _time < 0.35:
 		return
 	if _phase == "wait":
-		player.global_position = Vector3(0.0, ArenaBuilder.CEILING_UNDERSIDE - 7.0, 0.0)
+		player.global_position = Vector3(0.0, 1.05, -2.0)
 		player.linear_velocity = Vector3.ZERO
 		_phase = "run"
 		Log.info("test", "ceiling grapple setup", {"event": "ceiling_setup", "pos": player.global_position})
@@ -142,7 +142,7 @@ var _range_target: String = ""
 
 
 func _tick_range(player: ArenaPlayer) -> void:
-	var aim := _aim_at(player, Vector3(0.0, ArenaBuilder.CEILING_UNDERSIDE, 0.0))
+	var aim := _aim_at(player, Vector3(112.0, 20.0, 0.0))
 	var holding := _time >= 0.45 and _time < 0.9
 	session.scripted_input = {
 		"move_x": 0.0,
@@ -155,7 +155,7 @@ func _tick_range(player: ArenaPlayer) -> void:
 	if _time < 0.3:
 		return
 	if _phase == "wait":
-		player.global_position = Vector3(0.0, ArenaBuilder.CEILING_UNDERSIDE - 48.0, 0.0)
+		player.global_position = Vector3(112.0, 8.0, 52.0)
 		player.linear_velocity = Vector3.ZERO
 		_phase = "run"
 		Log.info("test", "range grapple setup", {"event": "range_setup", "pos": player.global_position})
@@ -167,7 +167,7 @@ func _tick_range(player: ArenaPlayer) -> void:
 		_range_target = "attached"
 	if _time >= 1.1 and not _done:
 		_done = true
-		var ok := _attached and _range_distance > 28.0
+		var ok := _attached and _range_distance > 28.0 and _range_distance <= GameConfig.grapple.max_range + 1.0
 		Log.info("test", "range grapple result", {
 			"event": "range_test",
 			"ok": ok,
@@ -179,8 +179,7 @@ func _tick_range(player: ArenaPlayer) -> void:
 
 
 func _tick_elastic(player: ArenaPlayer) -> void:
-	var wall_x := -ArenaBuilder.FLOOR_SIZE.x * 0.5 + ArenaBuilder.WALL_THICKNESS * 0.5
-	var aim := _aim_at(player, Vector3(wall_x, 3.4, 0.0))
+	var aim := _aim_at(player, Vector3(10.0, 8.0, 4.0))
 	var holding := _time >= 0.5 and _time < 1.7
 	session.scripted_input = {
 		"move_x": 0.0,
@@ -193,8 +192,8 @@ func _tick_elastic(player: ArenaPlayer) -> void:
 	if _time < 0.35:
 		return
 	if _phase == "wait":
-		player.global_position = Vector3(-ArenaBuilder.FLOOR_SIZE.x * 0.5 + 16.0, 3.4, 0.0)
-		player.linear_velocity = Vector3(16.0, 0.0, 0.0)
+		player.global_position = Vector3(10.0, 4.2, 16.0)
+		player.linear_velocity = Vector3(0.0, 0.0, 16.0)
 		_phase = "run"
 		Log.info("test", "elastic grapple setup", {"event": "elastic_setup", "pos": player.global_position})
 		return
@@ -205,19 +204,18 @@ func _tick_elastic(player: ArenaPlayer) -> void:
 		var since := _time - _elastic_attach_time
 		var stretch := player.global_position.distance_to(player.grapple.anchor) - player.grapple.rope_length
 		_elastic_peak_stretch = maxf(_elastic_peak_stretch, stretch)
-		if since >= 0.04 and since <= 0.12 and not _elastic_saw_early:
+		if since >= 0.02 and since <= 0.08 and not _elastic_saw_early:
 			_elastic_saw_early = true
-			_elastic_early_vx = player.linear_velocity.x
-		_elastic_min_vx = minf(_elastic_min_vx, player.linear_velocity.x)
-		if player.linear_velocity.x < -1.0 and not _elastic_reversed:
+			_elastic_early_vx = player.linear_velocity.z
+		_elastic_min_vx = minf(_elastic_min_vx, player.linear_velocity.z)
+		if player.linear_velocity.z < -1.0 and not _elastic_reversed:
 			_elastic_reversed = true
 			_elastic_reverse_time = since
 	if _time >= 1.85 and not _done:
 		_done = true
-		var carried := _elastic_saw_early and _elastic_early_vx > 4.0
-		var stretched := _elastic_peak_stretch >= 0.2
-		var reversed_later := _elastic_reversed and _elastic_reverse_time >= 0.08
-		var ok := _attached and carried and stretched and reversed_later
+		var stretched := _elastic_peak_stretch >= 0.02 and _elastic_peak_stretch <= 0.45
+		var caught := _elastic_reversed and _elastic_reverse_time >= 0.0 and _elastic_reverse_time <= 0.25
+		var ok := _attached and stretched and caught
 		Log.info("test", "elastic grapple result", {
 			"event": "elastic_test",
 			"ok": ok,

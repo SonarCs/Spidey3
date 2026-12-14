@@ -41,7 +41,7 @@ with open(sys.argv[1], encoding="utf-8") as fh:
         if rec.get("event") == "grapple_attached":
             attached = True
             target = rec.get("target", "")
-            if target not in ("Ceiling", "WallNorth", "WallSouth", "WallEast", "WallWest", "PlatformA", "PlatformB", "PlatformC", "PlatformD", "Step1", "Step2", "Step3"):
+            if target in ("", "Floor"):
                 raise SystemExit(f"attached to unexpected target {target}")
         if rec.get("event") == "grapple_released":
             released = True

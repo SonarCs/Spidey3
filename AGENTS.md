@@ -9,7 +9,7 @@ This project is a multiplayer-first 3D physics combat sandbox in Godot 4.8, GDSc
 - Scenes and the arena are generated in code. Keep `scenes/main.tscn` as a thin bootstrap.
 - Primitive visuals only: built-in meshes and flat colors. No art pipeline.
 - First person hides the local body, facing box, and name label. The local view is only the camera.
-- The arena is 100 times the original room size, laid out as a rough city of large buildings, arches, bridges, and street props to grapple through and around.
+- The arena is a large open city in a black void, with large buildings, arches, bridges, and street props. There is no ceiling and there are no boundary walls.
 - Do not add progression, matchmaking, inventory, cosmetics, or production UI unless asked.
 
 ## Architecture
@@ -27,7 +27,7 @@ Movement uses RigidBody3D so momentum and grappling can add forces and impulses 
 
 While airborne, horizontal speed is kept and only `air_drag` reduces it. On the ground, speed above `move_speed` decays by `ground_overspeed_friction` instead of snapping to walk speed. While a grapple is active, the motor leaves horizontal velocity to `GrappleController`.
 
-Grappling is owned by `scripts/player/grapple_controller.gd`. The server decides attach, swing, and release from the `grapple` input and aim (`yaw`, `pitch`). Attach hits arena geometry except the floor. The aim ray is a hitscan with no range limit. The local camera shows a small crosshair at the aim point. Attach adds `attach_impulse` along the rope, reduced when the player is moving away from the hook so that momentum stretches the rope first. The rope is a stiff elastic: tension grows with stretch past `rope_length`, limited by `max_stretch`, and pulls toward the anchor in full 3D, so a ceiling attach lifts the player. Tangential velocity stays with the player while the rope stretches. Release keeps velocity and adds `release_boost`. Snapshots carry `grapple_active`, `grapple_anchor`, and `grapple_length` so other players see the rope and swing. `scripts/player/grapple_harness.gd` drives the headless grapple and momentum checks. Do not put grapple numbers in the motor.
+Grappling is owned by `scripts/player/grapple_controller.gd`. The server decides attach, swing, and release from the `grapple` input and aim (`yaw`, `pitch`). Attach hits arena geometry except the floor. The aim ray is a hitscan limited by `max_range`, which the F1 menu can change. The local camera shows a small crosshair at the aim point. Attach adds `attach_impulse` along the rope. The rope pulls firmly toward the anchor, with only a slight elastic give limited by `max_stretch`, and momentum stays mostly tangential. The pull works in full 3D, so an overhead attach lifts the player. Release keeps velocity and adds `release_boost`. Snapshots carry `grapple_active`, `grapple_anchor`, and `grapple_length` so other players see the rope and swing. `scripts/player/grapple_harness.gd` drives the headless grapple and momentum checks. Do not put grapple numbers in the motor.
 
 ## Networking requirements
 
