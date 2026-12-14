@@ -44,7 +44,7 @@ if attached is None or result is None:
     raise SystemExit("missing range attach or result")
 if float(result.get("distance", 0)) <= 28.0:
     raise SystemExit(f"attach was not beyond the old short range: {result}")
-if float(result.get("distance", 0)) > 140.0:
+if float(result.get("distance", 0)) > 255.0:
     raise SystemExit(f"attach exceeded the default max range: {result}")
 print("range grapple assertions passed", result.get("distance"), attached.get("target"))
 PY

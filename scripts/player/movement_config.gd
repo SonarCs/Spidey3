@@ -21,6 +21,6 @@ extends Resource
 @export var gravity_scale: float = 1.0
 @export var air_drag: float = 0.12
 @export var ground_overspeed_friction: float = 5.5
-@export var air_speed_cap: float = 32.0
+@export var air_speed_cap: float = 666.0
 @export var ground_steer: float = 8.0
 @export var air_steer: float = 9.0

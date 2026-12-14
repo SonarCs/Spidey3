@@ -4,12 +4,12 @@
 
 [resource]
 script = ExtResource("1")
-max_range = 140.0
+max_range = 255.0
 min_length = 1.8
-reel_speed = 11.0
+reel_speed = 25.0
 pull_accel = 11.0
-swing_accel = 11.0
-release_boost = 2.2
+swing_accel = 55.0
+release_boost = 5.2
 max_swing_speed = 222.0
 attach_cooldown = 0.06
 rope_radius = 0.028

@@ -22,6 +22,6 @@ snapshot_lerp = 16.0
 gravity_scale = 1.0
 air_drag = 0.12
 ground_overspeed_friction = 5.5
-air_speed_cap = 32.0
+air_speed_cap = 666.0
 ground_steer = 8.0
 air_steer = 9.0
