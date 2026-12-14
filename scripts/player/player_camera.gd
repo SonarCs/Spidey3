@@ -11,6 +11,7 @@ var camera: Camera3D
 var _body_mesh: MeshInstance3D
 var _local_visual: Node3D
 var _local_label: Label3D
+var _view_model: Node3D
 
 
 func setup(movement: MovementConfig, body_mesh: MeshInstance3D, start_third: bool, local_visual: Node3D = null, local_label: Label3D = null) -> void:
@@ -27,6 +28,7 @@ func setup(movement: MovementConfig, body_mesh: MeshInstance3D, start_third: boo
 	camera.near = 0.05
 	camera.far = 16000.0
 	add_child(camera)
+	_build_view_model()
 	_build_crosshair()
 	_apply_mode()
 	if DisplayServer.get_name() != "headless":
@@ -67,6 +69,93 @@ func _process(_delta: float) -> void:
 		camera.rotation = Vector3(pitch, 0.0, 0.0)
 
 
+func _build_view_model() -> void:
+	_view_model = Node3D.new()
+	_view_model.name = "ViewModel"
+	camera.add_child(_view_model)
+	var skin := Color(0.86, 0.68, 0.54)
+	_add_hand(_view_model, "LeftHand", Vector3(-0.28, -0.26, -0.62), skin, false)
+	var right := _add_hand(_view_model, "RightHand", Vector3(0.30, -0.28, -0.56), skin, true)
+	_add_lightsaber(right)
+
+
+func _add_hand(parent: Node3D, hand_name: String, pos: Vector3, skin: Color, right: bool) -> Node3D:
+	var hand := Node3D.new()
+	hand.name = hand_name
+	hand.position = pos
+	hand.rotation_degrees = Vector3(-28.0, 22.0 if right else -16.0, -6.0 if right else 8.0)
+	parent.add_child(hand)
+	_add_part(hand, "Palm", Vector3.ZERO, Vector3(0.13, 0.055, 0.16), skin)
+	_add_part(hand, "Forearm", Vector3(0.0, -0.03, 0.16), Vector3(0.095, 0.08, 0.26), skin.darkened(0.08))
+	var side := 1.0 if right else -1.0
+	_add_part(hand, "Thumb", Vector3(side * 0.085, 0.012, -0.02), Vector3(0.042, 0.036, 0.09), skin)
+	for i in 4:
+		var x := -0.042 + float(i) * 0.028
+		_add_part(hand, "Finger%d" % i, Vector3(x, 0.016, -0.115), Vector3(0.024, 0.028, 0.085), skin)
+	return hand
+
+
+func _add_lightsaber(hand: Node3D) -> void:
+	var saber := Node3D.new()
+	saber.name = "Lightsaber"
+	saber.position = Vector3(0.02, 0.05, -0.04)
+	saber.rotation_degrees = Vector3(-18.0, -6.0, 14.0)
+	hand.add_child(saber)
+	_add_part(saber, "Hilt", Vector3(0.0, 0.12, 0.0), Vector3(0.055, 0.24, 0.055), Color(0.16, 0.17, 0.2))
+	_add_part(saber, "Guard", Vector3(0.0, 0.26, 0.0), Vector3(0.11, 0.035, 0.11), Color(0.62, 0.64, 0.68))
+	var blade := MeshInstance3D.new()
+	blade.name = "Blade"
+	var blade_mesh := CylinderMesh.new()
+	blade_mesh.top_radius = 0.038
+	blade_mesh.bottom_radius = 0.046
+	blade_mesh.height = 2.6
+	blade.mesh = blade_mesh
+	blade.position = Vector3(0.0, 1.58, 0.0)
+	var blade_mat := StandardMaterial3D.new()
+	blade_mat.albedo_color = Color(0.72, 0.92, 1.0)
+	blade_mat.emission_enabled = true
+	blade_mat.emission = Color(0.4, 0.82, 1.0)
+	blade_mat.emission_energy_multiplier = 5.0
+	blade_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	blade.material_override = blade_mat
+	blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	saber.add_child(blade)
+	var glow := MeshInstance3D.new()
+	glow.name = "BladeGlow"
+	var glow_mesh := CylinderMesh.new()
+	glow_mesh.top_radius = 0.07
+	glow_mesh.bottom_radius = 0.08
+	glow_mesh.height = 2.68
+	glow.mesh = glow_mesh
+	glow.position = Vector3(0.0, 1.58, 0.0)
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.albedo_color = Color(0.3, 0.7, 1.0, 0.38)
+	glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow_mat.emission_enabled = true
+	glow_mat.emission = Color(0.25, 0.65, 1.0)
+	glow_mat.emission_energy_multiplier = 2.6
+	glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.material_override = glow_mat
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	saber.add_child(glow)
+
+
+func _add_part(parent: Node3D, part_name: String, pos: Vector3, size: Vector3, color: Color) -> void:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	part.mesh = mesh
+	part.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	part.material_override = material
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(part)
+
+
 func _build_crosshair() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "Crosshair"
@@ -99,6 +188,8 @@ func _add_crosshair_bar(root: Control, offset: Vector2, size: Vector2, color: Co
 func _apply_mode() -> void:
 	if camera == null or config == null:
 		return
+	if _view_model != null:
+		_view_model.visible = not third_person
 	if third_person:
 		camera.position = Vector3(0.0, config.third_person_height, config.third_person_distance)
 		if _local_visual != null:

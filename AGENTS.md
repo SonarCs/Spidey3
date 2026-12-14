@@ -8,7 +8,7 @@ This project is a multiplayer-first 3D physics combat sandbox in Godot 4.8, GDSc
 - Modular files, text assets (`.tscn`, `.tres`, scripts), minimal dependencies.
 - Scenes and the arena are generated in code. Keep `scenes/main.tscn` as a thin bootstrap.
 - Primitive visuals only: built-in meshes and flat colors. No art pipeline.
-- First person hides the local body, facing box, and name label. The local view is only the camera.
+- First person hides the local body, facing box, and name label. The local view shows two hands and a large energy sword in the right hand.
 - The arena is a floating solar system in a black void. Planets are large floating spheres, about a quarter of the previous map size. A spherical death border, about half the previous map size, respawns a player who leaves it.
 - Do not add progression, matchmaking, inventory, cosmetics, or production UI unless asked.
 
