@@ -31,41 +31,103 @@ static func build(parent: Node3D) -> Node3D:
 	_add_box(arena, "PlatformC", Vector3(-11.0, 7.2, -3.0), Vector3(5.0, 1.0, 4.0), Color(0.58, 0.57, 0.54))
 	_add_box(arena, "PlatformD", Vector3(2.0, 9.0, 12.0), Vector3(6.0, 1.0, 3.0), Color(0.48, 0.50, 0.53))
 
-	var floaters := _add_floaters(arena)
+	var city := _add_city(arena)
 	_add_light(arena)
 	Log.info("arena", "greybox arena generated", {
 		"platforms": 4,
-		"floaters": floaters,
+		"buildings": city.get("buildings", 0),
+		"bridges": city.get("bridges", 0),
+		"props": city.get("props", 0),
 		"floor": FLOOR_SIZE.x,
 		"height": WALL_HEIGHT,
 	})
 	return arena
 
 
-static func _add_floaters(arena: Node3D) -> int:
-	var count := 0
-	var half := FLOOR_SIZE.x * 0.5 - 40.0
-	var ix := -36
-	while ix <= 36:
-		var iz := -36
-		while iz <= 36:
-			if (ix + iz * 2) % 3 == 0 and not (absi(ix) <= 1 and absi(iz) <= 1):
-				var x := float(ix) * 52.0
-				var z := float(iz) * 52.0
-				if absf(x) < half and absf(z) < half:
-					var y := 16.0 + float((ix * 7 + iz * 11) % 14) * 48.0
-					var wide := 4.0 + float(posmod(ix + iz, 5))
-					var tall := 1.2 + float(posmod(ix * 3 + iz, 4)) * 0.6
-					var depth := 4.0 + float(posmod(ix * 2 + iz * 3, 5))
-					var shade := 0.46 + float((ix + iz) % 6) * 0.03
-					_add_box(arena, "Floater_%d_%d" % [ix, iz], Vector3(x, y, z), Vector3(wide, tall, depth), Color(shade, shade + 0.02, shade + 0.04))
-					count += 1
-					if (ix + iz) % 5 == 0:
-						_add_box(arena, "Beam_%d_%d" % [ix, iz], Vector3(x + 8.0, y + 6.0, z), Vector3(1.4, 10.0, 1.4), Color(0.62, 0.58, 0.50))
-						count += 1
+static func _add_city(arena: Node3D) -> Dictionary:
+	var buildings := 0
+	var bridges := 0
+	var props := 0
+	var half := FLOOR_SIZE.x * 0.5 - 70.0
+	var ix := -16
+	while ix <= 16:
+		var iz := -16
+		while iz <= 16:
+			var x := float(ix) * 112.0
+			var z := float(iz) * 112.0
+			if absf(x) < half and absf(z) < half and not _city_reserved(x, z) and posmod(ix * 5 + iz * 3, 7) != 0:
+				buildings += _add_building(arena, ix, iz, x, z)
+				if ix < 16 and not _city_reserved(x + 112.0, z) and posmod((ix + 1) * 5 + iz * 3, 7) != 0:
+					_add_bridge(arena, "BridgeX_%d_%d" % [ix, iz], Vector3(x + 56.0, 18.0 + float(posmod(ix + iz, 6)) * 8.0, z), Vector3(78.0, 1.6, 7.0))
+					bridges += 1
+				if iz < 16 and not _city_reserved(x, z + 112.0) and posmod(ix * 5 + (iz + 1) * 3, 7) != 0:
+					_add_bridge(arena, "BridgeZ_%d_%d" % [ix, iz], Vector3(x, 22.0 + float(posmod(ix * 2 + iz, 5)) * 9.0, z + 56.0), Vector3(7.0, 1.6, 78.0))
+					bridges += 1
+				props += _add_street_props(arena, ix, iz, x, z)
 			iz += 1
 		ix += 1
-	return count
+	return {"buildings": buildings, "bridges": bridges, "props": props}
+
+
+static func _city_reserved(x: float, z: float) -> bool:
+	if absf(x) < 42.0 and absf(z) < 42.0:
+		return true
+	if x < -1860.0 and absf(z) < 22.0:
+		return true
+	return false
+
+
+static func _add_building(arena: Node3D, ix: int, iz: int, x: float, z: float) -> int:
+	var width := 26.0 + float(posmod(ix * 3 + iz, 16))
+	var depth := 26.0 + float(posmod(ix + iz * 4, 18))
+	var height := 32.0 + float(posmod(ix * 7 + iz * 5, 13)) * 12.0
+	var shade := 0.34 + float(posmod(ix + iz * 2, 6)) * 0.035
+	var color := Color(shade, shade + 0.015, shade + 0.03)
+	var added := 0
+	if posmod(ix + iz, 4) == 0:
+		var gap := 10.0
+		var side := maxf(6.0, (width - gap) * 0.5)
+		_add_box(arena, "BuildingL_%d_%d" % [ix, iz], Vector3(x - (gap + side) * 0.5, height * 0.5, z), Vector3(side, height, depth), color)
+		_add_box(arena, "BuildingR_%d_%d" % [ix, iz], Vector3(x + (gap + side) * 0.5, height * 0.5, z), Vector3(side, height, depth), color)
+		_add_box(arena, "BuildingTop_%d_%d" % [ix, iz], Vector3(x, height - 3.0, z), Vector3(width, 6.0, depth), color.lightened(0.06))
+		added += 3
+	else:
+		_add_box(arena, "Building_%d_%d" % [ix, iz], Vector3(x, height * 0.5, z), Vector3(width, height, depth), color)
+		added += 1
+	if posmod(ix * 2 + iz, 3) == 0:
+		_add_box(arena, "Roof_%d_%d" % [ix, iz], Vector3(x, height + 3.5, z), Vector3(width * 0.45, 7.0, depth * 0.4), color.lightened(0.1))
+		added += 1
+	if posmod(ix + iz * 3, 5) == 0:
+		_add_box(arena, "Antenna_%d_%d" % [ix, iz], Vector3(x + width * 0.2, height + 10.0, z), Vector3(1.2, 16.0, 1.2), Color(0.62, 0.58, 0.50))
+		added += 1
+	return added
+
+
+static func _add_bridge(arena: Node3D, node_name: String, pos: Vector3, size: Vector3) -> void:
+	_add_box(arena, node_name, pos, size, Color(0.46, 0.44, 0.40))
+	_add_box(arena, node_name + "_Rail", pos + Vector3(0.0, 1.4, 0.0), Vector3(size.x, 0.5, 0.45) if size.x > size.z else Vector3(0.45, 0.5, size.z), Color(0.58, 0.52, 0.42))
+
+
+static func _add_street_props(arena: Node3D, ix: int, iz: int, x: float, z: float) -> int:
+	var added := 0
+	var street := Vector3(x + 46.0, 0.0, z + 18.0)
+	if _city_reserved(street.x, street.z):
+		return 0
+	if posmod(ix + iz, 2) == 0:
+		_add_box(arena, "Crate_%d_%d" % [ix, iz], street + Vector3(0.0, 2.2, 0.0), Vector3(4.4, 4.4, 4.4), Color(0.50, 0.42, 0.32))
+		_add_box(arena, "CrateTop_%d_%d" % [ix, iz], street + Vector3(0.6, 5.6, 0.4), Vector3(3.2, 2.4, 3.2), Color(0.56, 0.46, 0.34))
+		added += 2
+	if posmod(ix * 3 + iz, 4) == 0:
+		_add_box(arena, "Pillar_%d_%d" % [ix, iz], Vector3(x - 40.0, 9.0, z + 36.0), Vector3(2.4, 18.0, 2.4), Color(0.48, 0.47, 0.44))
+		added += 1
+	if posmod(ix + iz * 2, 5) == 0:
+		_add_box(arena, "Sign_%d_%d" % [ix, iz], Vector3(x + 38.0, 14.0, z - 34.0), Vector3(10.0, 6.0, 0.7), Color(0.72, 0.58, 0.28))
+		_add_box(arena, "SignPost_%d_%d" % [ix, iz], Vector3(x + 38.0, 6.0, z - 34.0), Vector3(0.8, 12.0, 0.8), Color(0.40, 0.40, 0.42))
+		added += 2
+	if posmod(ix * 4 + iz, 6) == 0:
+		_add_box(arena, "Block_%d_%d" % [ix, iz], Vector3(x - 36.0, 5.0, z - 38.0), Vector3(14.0, 10.0, 8.0), Color(0.42, 0.40, 0.38))
+		added += 1
+	return added
 
 
 static func spawn_position(slot: int) -> Vector3:
