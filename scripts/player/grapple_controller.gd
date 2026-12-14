@@ -1,9 +1,11 @@
 class_name GrappleController
 extends Node
-## Server-authoritative grapple, rope constraint, and swing.
+## Server-authoritative web swing.
 ##
-## The server decides attach, swing, and release. Clients only display the
-## replicated anchor. Release leaves linear_velocity intact, plus release_boost.
+## A web attaches to aimed geometry and stays taut. The player swings as a
+## pendulum: tangential speed is kept, the web removes outward motion, and
+## gravity carries the arc. Release keeps that velocity, plus release_boost.
+## Clients only display the replicated anchor.
 ## Tunables live on GrappleConfig, loaded from res://config/default_grapple.tres.
 
 var body: RigidBody3D
@@ -16,7 +18,6 @@ var rope_length: float = 0.0
 var _held: bool = false
 var _cooldown: float = 0.0
 var _rope: MeshInstance3D
-var _attach_speed: float = 0.0
 
 
 func setup(owner_body: RigidBody3D, movement: MovementConfig) -> void:
@@ -42,6 +43,30 @@ func step(input: Dictionary, delta: float) -> void:
 	if active:
 		_swing(input, delta)
 	_update_rope()
+
+
+func constrain(state: PhysicsDirectBodyState3D) -> void:
+	if not active or state == null or grapple_config == null:
+		return
+	var pos := state.transform.origin
+	var offset := pos - anchor
+	var dist := offset.length()
+	if dist < 0.001:
+		return
+	var away := offset / dist
+	var vel := state.linear_velocity
+	if dist > rope_length:
+		var xf := state.transform
+		xf.origin = anchor + away * rope_length
+		state.transform = xf
+		var radial := vel.dot(away)
+		if radial > 0.0:
+			vel -= away * radial
+		state.linear_velocity = vel
+	elif dist >= rope_length - grapple_config.rope_slack:
+		var radial := vel.dot(away)
+		if radial > 0.0:
+			state.linear_velocity = vel - away * radial
 
 
 func apply_remote_state(is_active: bool, remote_anchor: Vector3, length: float) -> void:
@@ -93,78 +118,68 @@ func _try_attach(input: Dictionary) -> void:
 		_cooldown = grapple_config.attach_cooldown
 		return
 	anchor = hit.get("position", origin)
-	rope_length = maxf(grapple_config.min_length, origin.distance_to(anchor))
+	rope_length = maxf(grapple_config.min_length, body.global_position.distance_to(anchor))
 	active = true
-	_attach_speed = body.linear_velocity.length()
-	var to_anchor := anchor - body.global_position
-	if to_anchor.length() > 0.001 and grapple_config.attach_impulse != 0.0:
-		var toward := to_anchor.normalized()
-		var closing := body.linear_velocity.dot(toward)
-		# A fast pull away from the hook keeps its momentum and stretches the rope.
-		# Motion already heading toward the hook still gets the attach tug.
-		var impulse := grapple_config.attach_impulse
-		if closing < 0.0:
-			impulse *= 0.75
-		body.linear_velocity += toward * impulse
+	var vel := body.linear_velocity
+	# Keep travel speed. A short hop only lifts the player off the floor so the arc can start.
+	if config != null and PlayerMotor.is_grounded(body, config) and vel.y < grapple_config.attach_impulse:
+		vel.y = grapple_config.attach_impulse
+	body.linear_velocity = vel
 	Log.info("grapple", "grapple attached", {
 		"event": "grapple_attached",
 		"peer": _peer_id(),
 		"anchor": anchor,
 		"length": rope_length,
-		"speed": _attach_speed,
+		"speed": vel.length(),
 		"target": String(collider.name) if collider != null else "",
 	})
 
 
 func _swing(input: Dictionary, delta: float) -> void:
+	var previous_length := rope_length
 	rope_length = maxf(grapple_config.min_length, rope_length - grapple_config.reel_speed * delta)
+	var reeled := previous_length - rope_length
 	var vel := body.linear_velocity
 	var to_anchor := anchor - body.global_position
 	var dist := to_anchor.length()
 	if dist < 0.001:
 		return
 	var toward := to_anchor / dist
-	var stretch := dist - rope_length
-	# Strong pull, with only a slight elastic give. Momentum stays mostly tangential.
-	var pull := grapple_config.pull_accel
-	if stretch > -grapple_config.rope_slack:
-		pull += grapple_config.reel_speed
-	vel += toward * pull * delta
-	if stretch > 0.0:
-		var radial_speed := vel.dot(toward)
-		vel += toward * stretch * grapple_config.spring_stiffness * delta
-		vel -= toward * radial_speed * grapple_config.spring_damping * delta
-	if toward.y > 0.15 and vel.y < toward.y * grapple_config.attach_impulse:
-		vel.y += toward.y * grapple_config.pull_accel * delta
+	var away := -toward
+	var taut := dist >= rope_length - grapple_config.rope_slack
+
+	# Extra gravity makes the arc snap through the bottom instead of floating.
+	vel.y -= grapple_config.pull_accel * delta
+
+	# Shortening a taut web pulls the player along it, which lifts an overhead attach.
+	if taut and reeled > 0.0 and rope_length > grapple_config.min_length:
+		var toward_speed := vel.dot(toward)
+		var climb := grapple_config.reel_speed
+		if toward_speed < climb:
+			vel += toward * (climb - toward_speed)
+
 	var move := Vector2(float(input.get("move_x", 0.0)), float(input.get("move_z", 0.0)))
 	if move.length() > 1.0:
 		move = move.normalized()
+	var yaw := float(input.get("yaw", 0.0))
+	var basis_yaw := Basis(Vector3.UP, yaw)
+	var forward := -basis_yaw.z
+	var right := basis_yaw.x
 	if move.length() > 0.01:
-		var yaw := float(input.get("yaw", 0.0))
-		var pitch := float(input.get("pitch", 0.0))
-		var basis_yaw := Basis(Vector3.UP, yaw)
-		var forward := (-basis_yaw.z).rotated(basis_yaw.x, pitch).normalized()
-		var wish := basis_yaw.x * move.x + forward * move.y
-		var tangent := wish - toward * wish.dot(toward)
+		var wish := right * move.x + forward * move.y
+		wish.y = 0.0
+		var tangent := wish - away * wish.dot(away)
 		if tangent.length() > 0.001:
 			vel += tangent.normalized() * grapple_config.swing_accel * grapple_config.swing_pump_scale * delta * move.length()
-	var offset := body.global_position - anchor
-	var current := offset.length()
-	if current > rope_length and current > 0.001:
-		var away := offset / current
-		var limit := rope_length + grapple_config.max_stretch
-		if current > limit:
-			body.global_position = anchor + away * limit
-			var radial := vel.dot(away)
-			if radial > 0.0:
-				vel -= away * radial * (1.0 + grapple_config.stretch_bounce)
-		else:
-			# Slight give while the rope stretches. Outgoing speed is kept for a moment.
-			var held := rope_length + (current - rope_length) * 0.78
-			body.global_position = anchor + away * held
-			var outward := vel.dot(away)
-			if outward > 0.0:
-				vel -= away * outward * 0.22
+	if move.y > 0.05:
+		var arc := vel - away * vel.dot(away)
+		if arc.length() > 0.35:
+			vel += arc.normalized() * grapple_config.swing_accel * 0.65 * delta * move.y
+
+	if taut:
+		var radial := vel.dot(away)
+		if radial > 0.0:
+			vel -= away * radial
 	if vel.length() > grapple_config.max_swing_speed:
 		vel = vel.normalized() * grapple_config.max_swing_speed
 	body.linear_velocity = vel
@@ -177,6 +192,8 @@ func _release() -> void:
 	var before := vel.length()
 	if before > 0.05 and grapple_config.release_boost != 0.0:
 		vel += vel.normalized() * grapple_config.release_boost
+		if vel.y > 0.4:
+			vel.y += grapple_config.release_boost * 0.35
 	body.linear_velocity = vel
 	active = false
 	_cooldown = grapple_config.attach_cooldown
@@ -207,7 +224,7 @@ func _build_rope() -> void:
 	mesh.height = 1.0
 	_rope.mesh = mesh
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.96, 0.86, 0.28)
+	material.albedo_color = Color(0.93, 0.94, 0.96)
 	material.roughness = 1.0
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_rope.material_override = material
@@ -221,7 +238,7 @@ func _update_rope() -> void:
 	if not active:
 		_rope.visible = false
 		return
-	var from := body.global_position + Vector3.UP * 0.2
+	var from := body.global_position + Vector3.UP * 0.35
 	var to := anchor
 	var delta := to - from
 	var length := delta.length()

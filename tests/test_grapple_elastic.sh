@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A fast grapple away from the hook should give slightly, then catch firmly.
+# A fast web away from the anchor should stay taut and turn into a swing.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
@@ -46,13 +46,11 @@ if attached.get("target") != "PlatformB":
     raise SystemExit(f"expected a platform attach, got {attached.get('target')}")
 if not result.get("ok"):
     raise SystemExit(f"elastic grapple did not stretch then reverse: {result}")
-if float(result.get("peak_stretch", 0)) < 0.02:
-    raise SystemExit(f"rope did not give slightly: {result}")
-if float(result.get("peak_stretch", 0)) > 0.45:
-    raise SystemExit(f"rope stretched too far: {result}")
-if float(result.get("reverse_time", 0)) > 0.25:
-    raise SystemExit(f"rope stayed loose too long: {result}")
-print("elastic grapple assertions passed", result.get("early_vx"), result.get("peak_stretch"), result.get("reverse_time"))
+if float(result.get("peak_stretch", 0)) > 0.35:
+    raise SystemExit(f"web stretched instead of staying taut: {result}")
+if float(result.get("min_vx", 99)) >= 8.0:
+    raise SystemExit(f"web did not turn the swing: {result}")
+print("elastic grapple assertions passed", result.get("early_vx"), result.get("peak_stretch"), result.get("min_vx"))
 PY
 
 echo "test_grapple_elastic: ok port=${PORT}"

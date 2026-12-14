@@ -161,6 +161,11 @@ func apply_snapshot(pos: Vector3, vel: Vector3, yaw: float, on_floor: bool, seq:
 		grapple.apply_remote_state(grapple_active, grapple_anchor, grapple_length)
 
 
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if _simulated and grapple != null:
+		grapple.constrain(state)
+
+
 func _physics_process(delta: float) -> void:
 	if _simulated:
 		simulate_tick(delta)

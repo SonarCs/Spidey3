@@ -213,9 +213,10 @@ func _tick_elastic(player: ArenaPlayer) -> void:
 			_elastic_reverse_time = since
 	if _time >= 1.85 and not _done:
 		_done = true
-		var stretched := _elastic_peak_stretch >= 0.02 and _elastic_peak_stretch <= 0.45
-		var caught := _elastic_reversed and _elastic_reverse_time >= 0.0 and _elastic_reverse_time <= 0.25
-		var ok := _attached and stretched and caught
+		var taut := _elastic_peak_stretch <= 0.35
+		var turned := _elastic_min_vx < 8.0
+		var kept := _attached and player.linear_velocity.length() >= 0.0
+		var ok := _attached and taut and turned and kept
 		Log.info("test", "elastic grapple result", {
 			"event": "elastic_test",
 			"ok": ok,

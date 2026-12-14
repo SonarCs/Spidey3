@@ -60,13 +60,13 @@ Useful flags after `--`:
 
 Controls: WASD or arrows to move, Space to jump, mouse to look, hold F to grapple toward the aim point, release F to let go and keep velocity, V to toggle first-person and third-person, F1 to open the developer tuning menu, Escape to release the mouse, click to capture it again.
 
-The grapple is a hitscan limited by `max_range`, which the F1 menu can change. A small crosshair marks the aim point. The rope pulls firmly, with only a slight elastic give.
+The web is a hitscan limited by `max_range`, which the F1 menu can change. A small crosshair marks the aim point. Hold F to attach a taut web and swing, then release F to launch with the current speed.
 
 `--set-tune movement.move_speed=12` changes a tuning value on the host and replicates it. `--dev-menu` opens the menu at start.
 
 Grapple values are in `config/default_grapple.tres`. Momentum values are in `config/default_movement.tres`.
 
-The rope is a stiff elastic. Speed away from the hook stretches it, and the stretch then pulls the player back. `spring_stiffness`, `spring_damping`, `max_stretch`, and `stretch_bounce` control that feel.
+The web stays taut, with no elastic stretch, and swings the player like a pendulum. Tangential speed is kept, gravity carries the arc, and movement input pumps the swing. Holding the web shortens it. `reel_speed`, `swing_accel`, `pull_accel`, and `max_range` can be changed from F1.
 
 ## Tests
 
