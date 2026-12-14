@@ -6,7 +6,7 @@
 script = ExtResource("1")
 move_speed = 7.0
 ground_accel = 42.0
-air_accel = 10.0
+air_accel = 32.0
 ground_friction = 36.0
 jump_speed = 6.8
 mass = 80.0
@@ -24,3 +24,4 @@ air_drag = 0.12
 ground_overspeed_friction = 5.5
 air_speed_cap = 32.0
 ground_steer = 8.0
+air_steer = 9.0

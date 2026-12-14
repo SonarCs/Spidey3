@@ -5,7 +5,7 @@ extends Resource
 
 @export var move_speed: float = 7.0
 @export var ground_accel: float = 42.0
-@export var air_accel: float = 10.0
+@export var air_accel: float = 32.0
 @export var ground_friction: float = 36.0
 @export var jump_speed: float = 6.8
 @export var mass: float = 80.0
@@ -23,3 +23,4 @@ extends Resource
 @export var ground_overspeed_friction: float = 5.5
 @export var air_speed_cap: float = 32.0
 @export var ground_steer: float = 8.0
+@export var air_steer: float = 9.0

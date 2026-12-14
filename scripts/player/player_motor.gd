@@ -48,8 +48,10 @@ static func simulate(body: RigidBody3D, input: Dictionary, delta: float, cfg: Mo
 	if jump and not jump_held and grounded:
 		vel.y = cfg.jump_speed
 
-	if not swinging and not carrying:
+	if grounded and not swinging:
 		vel = _apply_horizontal(vel, wish, grounded, delta, cfg)
+	else:
+		vel = _apply_air(vel, wish, delta, cfg, carrying and wish.length() < 0.01)
 
 	motor_state["jump_held"] = jump
 	motor_state["grounded"] = grounded
@@ -86,6 +88,29 @@ static func _apply_horizontal(vel: Vector3, wish: Vector3, grounded: bool, delta
 				horiz = horiz.normalized() * cap
 		if horiz.length() > cfg.air_speed_cap:
 			horiz = horiz.normalized() * cfg.air_speed_cap
+		horiz *= maxf(0.0, 1.0 - cfg.air_drag * delta)
+	vel.x = horiz.x
+	vel.z = horiz.z
+	return vel
+
+
+static func _apply_air(vel: Vector3, wish: Vector3, delta: float, cfg: MovementConfig, hold_speed: bool) -> Vector3:
+	var horiz := Vector3(vel.x, 0.0, vel.z)
+	var speed := horiz.length()
+	if wish.length() > 0.01:
+		var dir := wish.normalized()
+		# Aerodynamic steering turns the body in the air without dropping carried speed.
+		horiz += dir * cfg.air_accel * delta
+		var steered_speed := horiz.length()
+		if speed > 0.35 and steered_speed > 0.001:
+			var turned := horiz.normalized().lerp(dir, clampf(cfg.air_steer * delta, 0.0, 1.0))
+			if turned.length() > 0.001:
+				horiz = turned.normalized() * maxf(steered_speed, speed)
+		if speed > cfg.air_speed_cap:
+			pass
+		elif horiz.length() > cfg.air_speed_cap:
+			horiz = horiz.normalized() * cfg.air_speed_cap
+	elif not hold_speed:
 		horiz *= maxf(0.0, 1.0 - cfg.air_drag * delta)
 	vel.x = horiz.x
 	vel.z = horiz.z
