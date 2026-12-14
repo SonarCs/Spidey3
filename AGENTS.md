@@ -8,6 +8,8 @@ This project is a multiplayer-first 3D physics combat sandbox in Godot 4.8, GDSc
 - Modular files, text assets (`.tscn`, `.tres`, scripts), minimal dependencies.
 - Scenes and the arena are generated in code. Keep `scenes/main.tscn` as a thin bootstrap.
 - Primitive visuals only: built-in meshes and flat colors. No art pipeline.
+- First person hides the local body, facing box, and name label. The local view is only the camera.
+- The arena is 100 times the original room size, with sparse floating boxes and beams to grapple and swing around.
 - Do not add progression, matchmaking, inventory, cosmetics, or production UI unless asked.
 
 ## Architecture

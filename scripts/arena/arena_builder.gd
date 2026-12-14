@@ -3,9 +3,11 @@ extends RefCounted
 ## Builds the greybox arena in code. Both peers generate the same static world.
 ## No art assets: built-in meshes and flat colors only.
 
-const FLOOR_SIZE := Vector3(40.0, 1.0, 40.0)
-const WALL_HEIGHT := 8.0
+const ROOM_SCALE := 100.0
+const FLOOR_SIZE := Vector3(40.0 * ROOM_SCALE, 1.0, 40.0 * ROOM_SCALE)
+const WALL_HEIGHT := 8.0 * ROOM_SCALE
 const WALL_THICKNESS := 1.0
+const CEILING_UNDERSIDE := WALL_HEIGHT
 
 
 static func build(parent: Node3D) -> Node3D:
@@ -23,17 +25,47 @@ static func build(parent: Node3D) -> Node3D:
 	_add_box(arena, "WallWest", Vector3(-half, wall_y, 0.0), Vector3(WALL_THICKNESS, WALL_HEIGHT, FLOOR_SIZE.z), Color(0.25, 0.27, 0.31))
 	_add_box(arena, "WallEast", Vector3(half, wall_y, 0.0), Vector3(WALL_THICKNESS, WALL_HEIGHT, FLOOR_SIZE.z), Color(0.25, 0.27, 0.31))
 
-	_add_box(arena, "PlatformA", Vector3(0.0, 1.4, -6.0), Vector3(6.0, 0.4, 3.0), Color(0.55, 0.56, 0.58))
-	_add_box(arena, "PlatformB", Vector3(8.0, 2.4, 2.0), Vector3(4.0, 0.4, 4.0), Color(0.50, 0.52, 0.56))
-	_add_box(arena, "PlatformC", Vector3(-8.0, 3.1, -2.0), Vector3(4.0, 0.4, 4.0), Color(0.58, 0.57, 0.54))
-	_add_box(arena, "PlatformD", Vector3(0.0, 3.9, 8.0), Vector3(5.0, 0.4, 2.2), Color(0.48, 0.50, 0.53))
-	_add_box(arena, "Step1", Vector3(6.0, 0.35, -8.5), Vector3(2.0, 0.7, 2.0), Color(0.46, 0.47, 0.50))
-	_add_box(arena, "Step2", Vector3(6.0, 0.85, -6.6), Vector3(2.0, 0.7, 1.6), Color(0.50, 0.51, 0.54))
-	_add_box(arena, "Step3", Vector3(4.2, 1.25, -6.0), Vector3(2.2, 0.4, 2.0), Color(0.53, 0.54, 0.57))
+	# Nearby anchors so a swing can start close to spawn.
+	_add_box(arena, "PlatformA", Vector3(0.0, 6.5, -2.0), Vector3(7.0, 1.0, 5.0), Color(0.55, 0.56, 0.58))
+	_add_box(arena, "PlatformB", Vector3(10.0, 8.0, 4.0), Vector3(5.0, 1.0, 5.0), Color(0.50, 0.52, 0.56))
+	_add_box(arena, "PlatformC", Vector3(-11.0, 7.2, -3.0), Vector3(5.0, 1.0, 4.0), Color(0.58, 0.57, 0.54))
+	_add_box(arena, "PlatformD", Vector3(2.0, 9.0, 12.0), Vector3(6.0, 1.0, 3.0), Color(0.48, 0.50, 0.53))
 
+	var floaters := _add_floaters(arena)
 	_add_light(arena)
-	Log.info("arena", "greybox arena generated", {"platforms": 4, "steps": 3})
+	Log.info("arena", "greybox arena generated", {
+		"platforms": 4,
+		"floaters": floaters,
+		"floor": FLOOR_SIZE.x,
+		"height": WALL_HEIGHT,
+	})
 	return arena
+
+
+static func _add_floaters(arena: Node3D) -> int:
+	var count := 0
+	var half := FLOOR_SIZE.x * 0.5 - 40.0
+	var ix := -36
+	while ix <= 36:
+		var iz := -36
+		while iz <= 36:
+			if (ix + iz * 2) % 3 == 0 and not (absi(ix) <= 1 and absi(iz) <= 1):
+				var x := float(ix) * 52.0
+				var z := float(iz) * 52.0
+				if absf(x) < half and absf(z) < half:
+					var y := 16.0 + float((ix * 7 + iz * 11) % 14) * 48.0
+					var wide := 4.0 + float(posmod(ix + iz, 5))
+					var tall := 1.2 + float(posmod(ix * 3 + iz, 4)) * 0.6
+					var depth := 4.0 + float(posmod(ix * 2 + iz * 3, 5))
+					var shade := 0.46 + float((ix + iz) % 6) * 0.03
+					_add_box(arena, "Floater_%d_%d" % [ix, iz], Vector3(x, y, z), Vector3(wide, tall, depth), Color(shade, shade + 0.02, shade + 0.04))
+					count += 1
+					if (ix + iz) % 5 == 0:
+						_add_box(arena, "Beam_%d_%d" % [ix, iz], Vector3(x + 8.0, y + 6.0, z), Vector3(1.4, 10.0, 1.4), Color(0.62, 0.58, 0.50))
+						count += 1
+			iz += 1
+		ix += 1
+	return count
 
 
 static func spawn_position(slot: int) -> Vector3:
@@ -97,9 +129,9 @@ static func _add_light(parent: Node3D) -> void:
 
 	var fill := OmniLight3D.new()
 	fill.name = "Fill"
-	fill.position = Vector3(0.0, 6.0, 0.0)
+	fill.position = Vector3(0.0, 12.0, 0.0)
 	fill.light_energy = 0.55
-	fill.omni_range = 40.0
+	fill.omni_range = 80.0
 	parent.add_child(fill)
 
 	var env_node := WorldEnvironment.new()

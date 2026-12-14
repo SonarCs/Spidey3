@@ -85,7 +85,7 @@ var _ceiling_target: String = ""
 
 
 func _tick_ceiling(player: ArenaPlayer) -> void:
-	var aim := _aim_at(player, Vector3(0.0, 8.0, 0.0))
+	var aim := _aim_at(player, Vector3(0.0, ArenaBuilder.CEILING_UNDERSIDE, 0.0))
 	var holding := _time >= 0.5 and _time < 1.7
 	session.scripted_input = {
 		"move_x": 0.0,
@@ -98,7 +98,7 @@ func _tick_ceiling(player: ArenaPlayer) -> void:
 	if _time < 0.35:
 		return
 	if _phase == "wait":
-		player.global_position = Vector3(0.0, 1.05, 0.0)
+		player.global_position = Vector3(0.0, ArenaBuilder.CEILING_UNDERSIDE - 7.0, 0.0)
 		player.linear_velocity = Vector3.ZERO
 		_phase = "run"
 		Log.info("test", "ceiling grapple setup", {"event": "ceiling_setup", "pos": player.global_position})
@@ -136,7 +136,8 @@ var _elastic_target: String = ""
 
 
 func _tick_elastic(player: ArenaPlayer) -> void:
-	var aim := _aim_at(player, Vector3(-19.5, 3.4, 0.0))
+	var wall_x := -ArenaBuilder.FLOOR_SIZE.x * 0.5 + ArenaBuilder.WALL_THICKNESS * 0.5
+	var aim := _aim_at(player, Vector3(wall_x, 3.4, 0.0))
 	var holding := _time >= 0.5 and _time < 1.7
 	session.scripted_input = {
 		"move_x": 0.0,
@@ -149,7 +150,7 @@ func _tick_elastic(player: ArenaPlayer) -> void:
 	if _time < 0.35:
 		return
 	if _phase == "wait":
-		player.global_position = Vector3(-4.0, 3.4, 0.0)
+		player.global_position = Vector3(-ArenaBuilder.FLOOR_SIZE.x * 0.5 + 16.0, 3.4, 0.0)
 		player.linear_velocity = Vector3(16.0, 0.0, 0.0)
 		_phase = "run"
 		Log.info("test", "elastic grapple setup", {"event": "elastic_setup", "pos": player.global_position})
@@ -189,7 +190,7 @@ func _tick_elastic(player: ArenaPlayer) -> void:
 
 
 func _tick_grapple(player: ArenaPlayer) -> void:
-	var aim := _aim_at(player, Vector3(0.0, 8.0, -1.5))
+	var aim := _aim_at(player, Vector3(0.0, 6.5, -2.0))
 	var holding := _time >= 0.55 and (mode == "demo" or _time < 2.05)
 	var move_z := 1.0 if holding else 0.0
 	session.scripted_input = {

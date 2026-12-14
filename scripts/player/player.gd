@@ -111,7 +111,7 @@ func _ready() -> void:
 func attach_local_camera(start_third: bool) -> PlayerCamera:
 	camera_rig = PlayerCamera.new()
 	add_child(camera_rig)
-	camera_rig.setup(GameConfig.movement, mesh_instance, start_third)
+	camera_rig.setup(GameConfig.movement, mesh_instance, start_third, visual, label)
 	return camera_rig
 
 

@@ -4,6 +4,8 @@ Multiplayer-first 3D physics combat sandbox. This increment is a two-player grey
 
 Godot 4.8 with the built-in Jolt Physics backend. Visuals are generated in code from built-in meshes and flat colors.
 
+The arena is a large room, 100 times the original size, with sparse floating objects to grapple and swing around. First person shows the view without the local body or facing box.
+
 ## Requirements
 
 - Godot 4.8 or newer on `PATH` as `godot`, or set `GODOT` to the binary.

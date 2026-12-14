@@ -9,17 +9,23 @@ var third_person: bool = false
 var config: MovementConfig
 var camera: Camera3D
 var _body_mesh: MeshInstance3D
+var _local_visual: Node3D
+var _local_label: Label3D
 
 
-func setup(movement: MovementConfig, body_mesh: MeshInstance3D, start_third: bool) -> void:
+func setup(movement: MovementConfig, body_mesh: MeshInstance3D, start_third: bool, local_visual: Node3D = null, local_label: Label3D = null) -> void:
 	config = movement
 	_body_mesh = body_mesh
+	_local_visual = local_visual
+	_local_label = local_label
 	third_person = start_third
 	name = "CameraRig"
 	camera = Camera3D.new()
 	camera.name = "Camera"
 	camera.current = true
 	camera.fov = 75.0
+	camera.near = 0.05
+	camera.far = 16000.0
 	add_child(camera)
 	_apply_mode()
 	if DisplayServer.get_name() != "headless":
@@ -65,9 +71,17 @@ func _apply_mode() -> void:
 		return
 	if third_person:
 		camera.position = Vector3(0.0, config.third_person_height, config.third_person_distance)
+		if _local_visual != null:
+			_local_visual.visible = true
+		if _local_label != null:
+			_local_label.visible = true
 		if _body_mesh != null:
 			_body_mesh.visible = true
 	else:
 		camera.position = Vector3(0.0, config.first_person_eye_height, 0.0)
+		if _local_visual != null:
+			_local_visual.visible = false
+		if _local_label != null:
+			_local_label.visible = false
 		if _body_mesh != null:
 			_body_mesh.visible = false
