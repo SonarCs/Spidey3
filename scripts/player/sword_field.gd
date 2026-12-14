@@ -166,10 +166,7 @@ func _spawn_props() -> void:
 
 
 func _surface_y(x: float, z: float) -> float:
-	var dx := x - ArenaBuilder.SPAWN_MOON_CENTER.x
-	var dz := z - ArenaBuilder.SPAWN_MOON_CENTER.z
-	var inside := ArenaBuilder.SPAWN_MOON_RADIUS * ArenaBuilder.SPAWN_MOON_RADIUS - dx * dx - dz * dz
-	return ArenaBuilder.SPAWN_MOON_CENTER.y + sqrt(maxf(inside, 0.0))
+	return ArenaBuilder.STATION_DECK_TOP
 
 
 func _on_right_click(player: ArenaPlayer) -> void:
