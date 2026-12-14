@@ -209,6 +209,8 @@ func _submit_local_input() -> void:
 	if local_player != null and local_player.camera_rig != null:
 		sampler.yaw = local_player.camera_rig.yaw
 		sampler.pitch = local_player.camera_rig.pitch
+		sampler.sword_yaw = local_player.camera_rig.sword_yaw
+		sampler.sword_pitch = local_player.camera_rig.sword_pitch
 	elif auto_move and not has_initial_yaw:
 		# Face -Z so forward movement is visible and repeatable in tests.
 		sampler.yaw = 0.0
@@ -226,6 +228,8 @@ func _submit_local_input() -> void:
 			float(scripted_input.get("yaw", 0.0)),
 			float(scripted_input.get("pitch", 0.0)),
 			bool(scripted_input.get("grapple", false)),
+			float(scripted_input.get("sword_yaw", 0.0)),
+			float(scripted_input.get("sword_pitch", 0.0)),
 		)
 	if multiplayer.is_server():
 		_store_input(local_id, packet)
@@ -239,6 +243,8 @@ func _submit_local_input() -> void:
 			float(packet["yaw"]),
 			float(packet["pitch"]),
 			bool(packet["grapple"]),
+			float(packet.get("sword_yaw", 0.0)),
+			float(packet.get("sword_pitch", 0.0)),
 		)
 
 
@@ -250,7 +256,7 @@ func _store_input(peer_id: int, packet: Dictionary) -> void:
 
 
 @rpc("any_peer", "unreliable_ordered")
-func submit_input(seq: int, move_x: float, move_z: float, jump: bool, yaw: float, pitch: float, grapple: bool) -> void:
+func submit_input(seq: int, move_x: float, move_z: float, jump: bool, yaw: float, pitch: float, grapple: bool, sword_yaw: float = 0.0, sword_pitch: float = 0.0) -> void:
 	if not multiplayer.is_server():
 		return
 	var sender := multiplayer.get_remote_sender_id()
@@ -259,7 +265,7 @@ func submit_input(seq: int, move_x: float, move_z: float, jump: bool, yaw: float
 	var move := Vector2(move_x, move_z)
 	if move.length() > 1.0:
 		move = move.normalized()
-	var packet := PlayerMotor.make_input(seq, move.x, move.y, jump, yaw, pitch, grapple)
+	var packet := PlayerMotor.make_input(seq, move.x, move.y, jump, yaw, pitch, grapple, sword_yaw, sword_pitch)
 	_store_input(sender, packet)
 
 
@@ -319,6 +325,9 @@ func snapshot(tick: int, states: Array) -> void:
 			bool(item.get("grapple_active", false)),
 			anchor,
 			float(item.get("grapple_length", 0.0)),
+			float(item.get("pitch", 0.0)),
+			float(item.get("sword_yaw", 0.0)),
+			float(item.get("sword_pitch", 0.0)),
 		)
 
 

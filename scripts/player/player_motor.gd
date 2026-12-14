@@ -16,6 +16,8 @@ extends RefCounted
 ##   yaw: float
 ##   pitch: float
 ##   grapple: bool
+##   sword_yaw: float
+##   sword_pitch: float
 ##
 ## motor_state keys owned by the caller:
 ##   jump_held: bool
@@ -120,7 +122,7 @@ static func is_grounded(body: RigidBody3D, cfg: MovementConfig) -> bool:
 	return normal.y > 0.45
 
 
-static func make_input(seq: int, move_x: float, move_z: float, jump: bool, yaw: float, pitch: float, grapple: bool = false) -> Dictionary:
+static func make_input(seq: int, move_x: float, move_z: float, jump: bool, yaw: float, pitch: float, grapple: bool = false, sword_yaw: float = 0.0, sword_pitch: float = 0.0) -> Dictionary:
 	return {
 		"seq": seq,
 		"move_x": move_x,
@@ -129,4 +131,6 @@ static func make_input(seq: int, move_x: float, move_z: float, jump: bool, yaw: 
 		"yaw": yaw,
 		"pitch": pitch,
 		"grapple": grapple,
+		"sword_yaw": sword_yaw,
+		"sword_pitch": sword_pitch,
 	}

@@ -12,6 +12,10 @@ var tint: Color = Color(0.3, 0.5, 0.9)
 var last_seq: int = 0
 var grounded: bool = false
 var replicated_yaw: float = 0.0
+var replicated_pitch: float = 0.0
+var sword_yaw: float = 0.0
+var sword_pitch: float = 0.0
+var right_arm: Node3D
 
 var motor_state: Dictionary = {"jump_held": false, "grounded": false}
 var latest_input: Dictionary = {}
@@ -64,28 +68,9 @@ func _ready() -> void:
 	visual.name = "Visual"
 	add_child(visual)
 
-	mesh_instance = MeshInstance3D.new()
-	mesh_instance.name = "BodyMesh"
-	var mesh := CapsuleMesh.new()
-	mesh.radius = cfg.capsule_radius
-	mesh.height = cfg.capsule_height
-	mesh_instance.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
-	material.roughness = 1.0
-	mesh_instance.material_override = material
-	visual.add_child(mesh_instance)
-
-	var nose := MeshInstance3D.new()
-	nose.name = "Facing"
-	var nose_mesh := BoxMesh.new()
-	nose_mesh.size = Vector3(0.18, 0.18, 0.35)
-	nose.mesh = nose_mesh
-	nose.position = Vector3(0.0, 0.35, -cfg.capsule_radius - 0.05)
-	var nose_mat := StandardMaterial3D.new()
-	nose_mat.albedo_color = tint.lightened(0.35)
-	nose.material_override = nose_mat
-	visual.add_child(nose)
+	var built := PlayerAvatar.build(visual, tint)
+	mesh_instance = built["torso"]
+	right_arm = built["right_arm"]
 
 	label = Label3D.new()
 	label.name = "Name"
@@ -130,6 +115,10 @@ func apply_server_input(input: Dictionary) -> void:
 	latest_input = input
 	last_seq = int(input.get("seq", last_seq))
 	replicated_yaw = float(input.get("yaw", replicated_yaw))
+	replicated_pitch = float(input.get("pitch", replicated_pitch))
+	sword_yaw = float(input.get("sword_yaw", sword_yaw))
+	sword_pitch = float(input.get("sword_pitch", sword_pitch))
+	_apply_sword_pose()
 
 
 func simulate_tick(delta: float) -> void:
@@ -147,14 +136,21 @@ func simulate_tick(delta: float) -> void:
 	motor_state["grapple_active"] = grapple.active
 	grounded = bool(motor_state.get("grounded", false))
 	replicated_yaw = float(latest_input.get("yaw", replicated_yaw))
+	replicated_pitch = float(latest_input.get("pitch", replicated_pitch))
+	sword_yaw = float(latest_input.get("sword_yaw", sword_yaw))
+	sword_pitch = float(latest_input.get("sword_pitch", sword_pitch))
 	if visual != null:
 		visual.rotation.y = replicated_yaw
+	_apply_sword_pose()
 
 
-func apply_snapshot(pos: Vector3, vel: Vector3, yaw: float, on_floor: bool, seq: int, grapple_active: bool = false, grapple_anchor: Vector3 = Vector3.ZERO, grapple_length: float = 0.0) -> void:
+func apply_snapshot(pos: Vector3, vel: Vector3, yaw: float, on_floor: bool, seq: int, grapple_active: bool = false, grapple_anchor: Vector3 = Vector3.ZERO, grapple_length: float = 0.0, pitch: float = 0.0, next_sword_yaw: float = 0.0, next_sword_pitch: float = 0.0) -> void:
 	_target_position = pos
 	_target_yaw = yaw
 	replicated_yaw = yaw
+	replicated_pitch = pitch
+	sword_yaw = next_sword_yaw
+	sword_pitch = next_sword_pitch
 	grounded = on_floor
 	last_seq = seq
 	linear_velocity = vel
@@ -163,8 +159,20 @@ func apply_snapshot(pos: Vector3, vel: Vector3, yaw: float, on_floor: bool, seq:
 		_has_snapshot = true
 	if visual != null:
 		visual.rotation.y = yaw
+	_apply_sword_pose()
 	if grapple != null:
 		grapple.apply_remote_state(grapple_active, grapple_anchor, grapple_length)
+
+
+func _apply_sword_pose() -> void:
+	var pitch := replicated_pitch
+	var yaw_offset := sword_yaw
+	var pitch_offset := sword_pitch
+	if camera_rig != null:
+		pitch = camera_rig.pitch
+		yaw_offset = camera_rig.sword_yaw
+		pitch_offset = camera_rig.sword_pitch
+	PlayerAvatar.apply_pose(right_arm, pitch, yaw_offset, pitch_offset)
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -180,6 +188,7 @@ func _physics_process(delta: float) -> void:
 		global_position = global_position.lerp(_target_position, weight)
 		if visual != null:
 			visual.rotation.y = lerp_angle(visual.rotation.y, _target_yaw, weight)
+		_apply_sword_pose()
 
 
 func snapshot_dict() -> Dictionary:
@@ -188,6 +197,9 @@ func snapshot_dict() -> Dictionary:
 		"pos": global_position,
 		"vel": linear_velocity,
 		"yaw": replicated_yaw,
+		"pitch": replicated_pitch,
+		"sword_yaw": sword_yaw,
+		"sword_pitch": sword_pitch,
 		"grounded": grounded,
 		"seq": last_seq,
 		"grapple_active": grapple.active if grapple != null else false,

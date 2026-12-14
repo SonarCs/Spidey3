@@ -4,7 +4,7 @@ Multiplayer-first 3D physics combat sandbox. This increment is a two-player grey
 
 Godot 4.8 with the built-in Jolt Physics backend. Visuals are generated in code from built-in meshes and flat colors.
 
-The arena is a floating solar system in a black void. Planets are large floating spheres to grapple around. The system is about a quarter of the previous map size, inside a spherical death border about half the previous map size. Leaving that border respawns the player. First person shows two hands and a large energy sword in the right hand, without the local body or facing box.
+The arena is a floating solar system in a black void. Planets are large floating spheres to grapple around. The system is about a quarter of the previous map size, inside a spherical death border about half the previous map size. Leaving that border respawns the player. Each player is a human model holding a lightsaber. First person shows two hands and the lightsaber in the right hand, without the local body. The blade points where you look. Hold left click to swing it with the mouse, and release left click to snap it back to screen center.
 
 ## Requirements
 
@@ -58,7 +58,7 @@ Useful flags after `--`:
 - `--log-file <path>`
 - `--log-level debug|info|warn|error`
 
-Controls: WASD or arrows to move, Space to jump, mouse to look, hold F to grapple toward the aim point, release F to let go and keep velocity, V to toggle first-person and third-person, F1 to open the developer tuning menu, Escape to release the mouse, click to capture it again.
+Controls: WASD or arrows to move, Space to jump, mouse to look, hold left click to swing the lightsaber with the mouse, release left click to snap the blade back to center, hold F to grapple toward the aim point, release F to let go and keep velocity, V to toggle first-person and third-person, F1 to open the developer tuning menu, Escape to release the mouse, click to capture it again.
 
 The web is a hitscan limited by `max_range`, which the F1 menu can change. A small crosshair marks the aim point. Hold F to attach a taut web and swing, then release F to launch with the current speed.
 

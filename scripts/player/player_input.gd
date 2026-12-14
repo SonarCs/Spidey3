@@ -8,6 +8,8 @@ var yaw: float = 0.0
 var pitch: float = 0.0
 var auto_move: bool = false
 var peer_id: int = 1
+var sword_yaw: float = 0.0
+var sword_pitch: float = 0.0
 
 
 func sample() -> Dictionary:
@@ -32,4 +34,4 @@ func sample() -> Dictionary:
 			move_x -= 1.0
 		jump = Input.is_physical_key_pressed(KEY_SPACE)
 		grapple = Input.is_physical_key_pressed(KEY_F)
-	return PlayerMotor.make_input(seq, move_x, move_z, jump, yaw, pitch, grapple)
+	return PlayerMotor.make_input(seq, move_x, move_z, jump, yaw, pitch, grapple, sword_yaw, sword_pitch)

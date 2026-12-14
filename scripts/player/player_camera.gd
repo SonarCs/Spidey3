@@ -12,6 +12,10 @@ var _body_mesh: MeshInstance3D
 var _local_visual: Node3D
 var _local_label: Label3D
 var _view_model: Node3D
+var _sword_pivot: Node3D
+var sword_yaw: float = 0.0
+var sword_pitch: float = 0.0
+var _swinging: bool = false
 
 
 func setup(movement: MovementConfig, body_mesh: MeshInstance3D, start_third: bool, local_visual: Node3D = null, local_label: Label3D = null) -> void:
@@ -58,15 +62,46 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := event as InputEventMouseMotion
-		yaw -= motion.relative.x * config.mouse_sensitivity
-		pitch -= motion.relative.y * config.mouse_sensitivity
-		pitch = clampf(pitch, -config.pitch_limit, config.pitch_limit)
+		if _swing_held():
+			sword_yaw += motion.relative.x * config.mouse_sensitivity * 1.6
+			sword_pitch -= motion.relative.y * config.mouse_sensitivity * 1.6
+			sword_yaw = clampf(sword_yaw, -1.35, 1.35)
+			sword_pitch = clampf(sword_pitch, -1.05, 1.05)
+			_swinging = true
+		else:
+			yaw -= motion.relative.x * config.mouse_sensitivity
+			pitch -= motion.relative.y * config.mouse_sensitivity
+			pitch = clampf(pitch, -config.pitch_limit, config.pitch_limit)
 
 
-func _process(_delta: float) -> void:
+func _swing_held() -> bool:
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
+func _process(delta: float) -> void:
+	if not _swing_held():
+		var snap := 1.0 - exp(-22.0 * delta)
+		sword_yaw = lerpf(sword_yaw, 0.0, snap)
+		sword_pitch = lerpf(sword_pitch, 0.0, snap)
+		if absf(sword_yaw) < 0.002:
+			sword_yaw = 0.0
+		if absf(sword_pitch) < 0.002:
+			sword_pitch = 0.0
+		_swinging = absf(sword_yaw) > 0.0 or absf(sword_pitch) > 0.0
+	_apply_sword_view()
 	rotation = Vector3(0.0, yaw, 0.0)
 	if camera != null:
 		camera.rotation = Vector3(pitch, 0.0, 0.0)
+	var owner_player := get_parent() as ArenaPlayer
+	if owner_player != null:
+		owner_player._apply_sword_pose()
+
+
+func _apply_sword_view() -> void:
+	if _sword_pivot == null:
+		return
+	# Rest pose points the blade along the look direction. Offsets swing it away from center.
+	_sword_pivot.rotation = Vector3(sword_pitch, -sword_yaw, 0.0)
 
 
 func _build_view_model() -> void:
@@ -74,9 +109,14 @@ func _build_view_model() -> void:
 	_view_model.name = "ViewModel"
 	camera.add_child(_view_model)
 	var skin := Color(0.86, 0.68, 0.54)
-	_add_hand(_view_model, "LeftHand", Vector3(-0.28, -0.26, -0.62), skin, false)
-	var right := _add_hand(_view_model, "RightHand", Vector3(0.30, -0.28, -0.56), skin, true)
+	_add_hand(_view_model, "LeftHand", Vector3(-0.30, -0.28, -0.58), skin, false)
+	_sword_pivot = Node3D.new()
+	_sword_pivot.name = "SwordPivot"
+	_sword_pivot.position = Vector3(0.28, -0.30, -0.50)
+	_view_model.add_child(_sword_pivot)
+	var right := _add_hand(_sword_pivot, "RightHand", Vector3.ZERO, skin, true)
 	_add_lightsaber(right)
+	_apply_sword_view()
 
 
 func _add_hand(parent: Node3D, hand_name: String, pos: Vector3, skin: Color, right: bool) -> Node3D:
@@ -95,11 +135,24 @@ func _add_hand(parent: Node3D, hand_name: String, pos: Vector3, skin: Color, rig
 	return hand
 
 
+func _aim_blade_forward(saber: Node3D) -> void:
+	# Point the blade from the right hand toward the look center, just under the crosshair.
+	var target := Vector3(0.0, -0.04, -2.2)
+	var direction := (target - _sword_pivot.position).normalized()
+	var y_axis := direction
+	var x_axis := Vector3.UP.cross(y_axis)
+	if x_axis.length() < 0.01:
+		x_axis = Vector3.RIGHT
+	x_axis = x_axis.normalized()
+	var z_axis := x_axis.cross(y_axis).normalized()
+	saber.basis = Basis(x_axis, y_axis, z_axis)
+
+
 func _add_lightsaber(hand: Node3D) -> void:
 	var saber := Node3D.new()
 	saber.name = "Lightsaber"
-	saber.position = Vector3(0.02, 0.05, -0.04)
-	saber.rotation_degrees = Vector3(-18.0, -6.0, 14.0)
+	saber.position = Vector3(0.0, 0.0, -0.04)
+	_aim_blade_forward(saber)
 	hand.add_child(saber)
 	_add_part(saber, "Hilt", Vector3(0.0, 0.12, 0.0), Vector3(0.055, 0.24, 0.055), Color(0.16, 0.17, 0.2))
 	_add_part(saber, "Guard", Vector3(0.0, 0.26, 0.0), Vector3(0.11, 0.035, 0.11), Color(0.62, 0.64, 0.68))
