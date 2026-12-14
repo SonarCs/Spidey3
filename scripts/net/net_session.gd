@@ -94,6 +94,27 @@ func join(ip: String, port: int) -> Error:
 	return OK
 
 
+func _join_timeout_reason() -> String:
+	var ip := _join_target.get_slice(":", 0)
+	var reason := "could not reach %s" % _join_target
+	if ip == "127.0.0.1" or ip == "localhost":
+		return reason + ". 127.0.0.1 only reaches this computer"
+	for addr in IP.get_local_addresses():
+		if String(addr) == ip:
+			return reason + ". That is this computer's address; join the host's address"
+	return reason + ". Host must stay open and allow inbound UDP %d" % local_port
+
+
+func shared_addresses() -> PackedStringArray:
+	var found: PackedStringArray = []
+	for addr in IP.get_local_addresses():
+		var text := String(addr)
+		if text.contains(":") or text.begins_with("127."):
+			continue
+		found.append(text)
+	return found
+
+
 func player_count() -> int:
 	return players.size()
 
@@ -163,7 +184,7 @@ func _physics_process(delta: float) -> void:
 			if _join_wait >= JOIN_TIMEOUT:
 				_started = false
 				Log.error("net", "join timed out", {"target": _join_target, "event": "join_timeout"})
-				session_failed.emit("could not reach %s" % _join_target)
+				session_failed.emit(_join_timeout_reason())
 		return
 	_submit_local_input()
 	if multiplayer.is_server():

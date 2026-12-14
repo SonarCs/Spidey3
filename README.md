@@ -33,13 +33,17 @@ godot --path . -- --join 127.0.0.1 --port 7777
 
 To play from another computer, the host stays in the session and the other player joins the host's Tailscale address, the `100.x.x.x` value from `tailscale ip -4` on the host. Port stays 7777. Both machines need the same game commit.
 
+After Host is clicked, the host window shows the Tailscale address to join. The other player enters that address, not their own and not `127.0.0.1`.
+
 The host must allow inbound UDP 7777. On Windows, an Administrator PowerShell can add that rule:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Spidey Arena" -Direction Inbound -Protocol UDP -LocalPort 7777 -Action Allow
+New-NetFirewallRule -DisplayName "Spidey Arena" -Direction Inbound -Protocol UDP -LocalPort 7777 -Action Allow -Profile Any
 ```
 
 Join keeps the lobby visible and shows `Connecting to ...` until the host answers. If nothing answers within 8 seconds, the lobby returns with `could not reach <ip>:7777`. That usually means the host is not listening, the address is wrong, or the host firewall dropped the UDP packets.
+
+Both computers must be signed into the same Tailscale network, or the host machine must be shared with the other account. A Tailscale address from a different network will time out. The firewall rule has to be added on the computer that clicked Host, and it has to cover the network profile Windows assigned to Tailscale. `-Profile Any` does that.
 
 Useful flags after `--`:
 

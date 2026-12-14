@@ -19,7 +19,7 @@ func _ready() -> void:
 
 	var panel := PanelContainer.new()
 	panel.position = Vector2(40, 40)
-	panel.custom_minimum_size = Vector2(360, 240)
+	panel.custom_minimum_size = Vector2(460, 280)
 	root.add_child(panel)
 
 	var box := VBoxContainer.new()
@@ -31,7 +31,7 @@ func _ready() -> void:
 	box.add_child(title)
 
 	var hint := Label.new()
-	hint.text = "Host a session or join by IP."
+	hint.text = "Join the host Tailscale 100.x address, port 7777."
 	box.add_child(hint)
 
 	ip_edit = LineEdit.new()
@@ -56,6 +56,8 @@ func _ready() -> void:
 
 	status_label = Label.new()
 	status_label.text = "Idle"
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.custom_minimum_size = Vector2(420, 0)
 	box.add_child(status_label)
 
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

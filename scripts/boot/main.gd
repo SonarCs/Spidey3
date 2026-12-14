@@ -6,6 +6,7 @@ var lobby: LobbyMenu
 var session: NetSession
 var world: Node3D
 var dev_menu: DevMenu
+var host_addresses: CanvasLayer
 var _tune_applied: bool = false
 var _tune_phase: String = "wait"
 var _tune_time: float = 0.0
@@ -125,6 +126,8 @@ func _begin_session(as_host: bool, ip: String, port: int) -> void:
 		Log.error("boot", "session start failed", {"error": err})
 		get_tree().quit(1)
 		return
+	if as_host:
+		_show_host_addresses(port)
 	dev_menu = DevMenu.new()
 	add_child(dev_menu)
 	dev_menu.bind_session(session)
@@ -210,6 +213,43 @@ func _build_world() -> void:
 	world.add_child(players)
 
 
+func _show_host_addresses(port: int) -> void:
+	var addresses := session.shared_addresses()
+	var tailscale: PackedStringArray = []
+	var other: PackedStringArray = []
+	for addr in addresses:
+		var parts := String(addr).split(".")
+		var second := int(parts[1]) if parts.size() == 4 else -1
+		if parts.size() == 4 and parts[0] == "100" and second >= 64 and second <= 127:
+			tailscale.append(String(addr))
+		else:
+			other.append(String(addr))
+	var lines: PackedStringArray = ["Hosting on port %d" % port]
+	if tailscale.is_empty():
+		lines.append("No Tailscale 100.x address found")
+	else:
+		lines.append("Join this Tailscale address: %s" % ", ".join(tailscale))
+	if not other.is_empty():
+		lines.append("Same network: %s" % ", ".join(other))
+	lines.append("If join times out, allow inbound UDP %d on this computer" % port)
+	Log.info("net", "host addresses", {
+		"event": "host_addresses",
+		"tailscale": ",".join(tailscale),
+		"other": ",".join(other),
+		"port": port,
+	})
+	host_addresses = CanvasLayer.new()
+	host_addresses.name = "HostAddresses"
+	add_child(host_addresses)
+	var label := Label.new()
+	label.text = "\n".join(lines)
+	label.position = Vector2(16, 16)
+	label.add_theme_color_override("font_color", Color(1, 1, 1))
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	label.add_theme_constant_override("outline_size", 6)
+	host_addresses.add_child(label)
+
+
 func _on_session_connected() -> void:
 	if lobby != null:
 		lobby.visible = false
@@ -227,6 +267,9 @@ func _on_session_failed(reason: String) -> void:
 	if dev_menu != null:
 		dev_menu.queue_free()
 		dev_menu = null
+	if host_addresses != null:
+		host_addresses.queue_free()
+		host_addresses = null
 	if lobby != null:
 		lobby.visible = true
 		lobby.set_status(reason)
