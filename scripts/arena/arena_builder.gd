@@ -10,11 +10,12 @@ const WALL_THICKNESS := 1.0
 const CEILING_UNDERSIDE := WALL_HEIGHT
 ## Quarter of the previous 4000-wide map is about 1000 across.
 const SYSTEM_RADIUS := 500.0
-## Death sphere diameter is about half the previous map size.
-const DEATH_RADIUS := 1000.0
+const MAP_SCALE := 4.0
+## Closer than the previous 1000 radius, and still outside the scaled station.
+const DEATH_RADIUS := 900.0
 const SPAWN_MOON_CENTER := Vector3(0.0, -20.0, 4.0)
 const SPAWN_MOON_RADIUS := 21.0
-const STATION_DECK_TOP := 0.55
+const STATION_DECK_TOP := 2.2
 
 
 static func build(parent: Node3D) -> Node3D:
@@ -25,14 +26,14 @@ static func build(parent: Node3D) -> Node3D:
 	_add_station_deck(arena)
 
 	# Nearby anchors so a swing can start close to spawn.
-	_add_box(arena, "PlatformA", Vector3(0.0, 6.5, -2.0), Vector3(7.0, 1.0, 5.0), Color(0.55, 0.56, 0.58))
-	_add_box(arena, "PlatformB", Vector3(10.0, 8.0, 4.0), Vector3(5.0, 1.0, 5.0), Color(0.50, 0.52, 0.56))
-	_add_box(arena, "PlatformC", Vector3(-11.0, 7.2, -3.0), Vector3(5.0, 1.0, 4.0), Color(0.58, 0.57, 0.54))
-	_add_box(arena, "PlatformD", Vector3(2.0, 9.0, 12.0), Vector3(6.0, 1.0, 3.0), Color(0.48, 0.50, 0.53))
+	_add_box(arena, "PlatformA", Vector3(0.0, 6.5, -2.0) * MAP_SCALE, Vector3(7.0, 1.0, 5.0) * MAP_SCALE, Color(0.55, 0.56, 0.58))
+	_add_box(arena, "PlatformB", Vector3(10.0, 8.0, 4.0) * MAP_SCALE, Vector3(5.0, 1.0, 5.0) * MAP_SCALE, Color(0.50, 0.52, 0.56))
+	_add_box(arena, "PlatformC", Vector3(-11.0, 7.2, -3.0) * MAP_SCALE, Vector3(5.0, 1.0, 4.0) * MAP_SCALE, Color(0.58, 0.57, 0.54))
+	_add_box(arena, "PlatformD", Vector3(2.0, 9.0, 12.0) * MAP_SCALE, Vector3(6.0, 1.0, 3.0) * MAP_SCALE, Color(0.48, 0.50, 0.53))
 
 	var station := _add_space_station(arena)
 	# Keep the long-range grapple target used by the range check.
-	_add_sphere(arena, "PlanetRange", Vector3(112.0, 22.0, 0.0), 18.0, Color(0.32, 0.34, 0.38))
+	_add_sphere(arena, "PlanetRange", Vector3(112.0, 22.0, 0.0) * MAP_SCALE, 18.0 * MAP_SCALE, Color(0.32, 0.34, 0.38))
 	_add_stars(arena)
 	_add_death_border(arena)
 	_add_light(arena)
@@ -55,10 +56,10 @@ static func build(parent: Node3D) -> Node3D:
 
 static func _add_station_deck(arena: Node3D) -> void:
 	var hull := Color(0.24, 0.26, 0.30)
-	_add_box(arena, "StationDeck", Vector3(0.0, STATION_DECK_TOP - 0.7, 3.0), Vector3(42.0, 1.4, 36.0), hull)
-	_add_box(arena, "StationDeckHull", Vector3(0.0, STATION_DECK_TOP - 3.4, 3.0), Vector3(34.0, 4.0, 28.0), Color(0.16, 0.17, 0.20))
-	_add_box(arena, "StationDeckRailL", Vector3(-20.2, STATION_DECK_TOP + 0.45, 3.0), Vector3(0.6, 0.9, 34.0), Color(0.42, 0.28, 0.18))
-	_add_box(arena, "StationDeckRailR", Vector3(20.2, STATION_DECK_TOP + 0.45, 3.0), Vector3(0.6, 0.9, 34.0), Color(0.42, 0.28, 0.18))
+	_add_box(arena, "StationDeck", Vector3(0.0, 0.55 - 0.7, 3.0) * MAP_SCALE, Vector3(42.0, 1.4, 36.0) * MAP_SCALE, hull)
+	_add_box(arena, "StationDeckHull", Vector3(0.0, 0.55 - 3.4, 3.0) * MAP_SCALE, Vector3(34.0, 4.0, 28.0) * MAP_SCALE, Color(0.16, 0.17, 0.20))
+	_add_box(arena, "StationDeckRailL", Vector3(-20.2, 0.55 + 0.45, 3.0) * MAP_SCALE, Vector3(0.6, 0.9, 34.0) * MAP_SCALE, Color(0.42, 0.28, 0.18))
+	_add_box(arena, "StationDeckRailR", Vector3(20.2, 0.55 + 0.45, 3.0) * MAP_SCALE, Vector3(0.6, 0.9, 34.0) * MAP_SCALE, Color(0.42, 0.28, 0.18))
 
 
 static func _add_space_station(arena: Node3D) -> Dictionary:
@@ -68,21 +69,21 @@ static func _add_space_station(arena: Node3D) -> Dictionary:
 	var spoke := Color(0.62, 0.64, 0.68)
 	var counts := {"rings": 2, "modules": 0, "spokes": 0, "props": 0}
 	counts["modules"] += _add_station_ring(
-		arena, "StationRingA", Vector3(-8.0, 56.0, -118.0), Vector3(78.0, 8.0, -18.0), 70.0, hull, module, rust, spoke, 0
+		arena, "StationRingA", Vector3(-8.0, 56.0, -118.0) * MAP_SCALE, Vector3(78.0, 8.0, -18.0), 70.0 * MAP_SCALE, hull, module, rust, spoke, 0
 	)
 	counts["modules"] += _add_station_ring(
-		arena, "StationRingB", Vector3(16.0, 46.0, -86.0), Vector3(62.0, -22.0, 24.0), 62.0, hull, module, rust, spoke, 1
+		arena, "StationRingB", Vector3(16.0, 46.0, -86.0) * MAP_SCALE, Vector3(62.0, -22.0, 24.0), 62.0 * MAP_SCALE, hull, module, rust, spoke, 1
 	)
 	counts["spokes"] = 24
 	var debris: Array[Vector3] = [
-		Vector3(28.0, 10.0, -22.0),
-		Vector3(34.0, 14.0, -28.0),
-		Vector3(24.0, 8.0, -16.0),
-		Vector3(-30.0, 12.0, -24.0),
-		Vector3(-26.0, 9.0, -18.0),
+		Vector3(28.0, 10.0, -22.0) * MAP_SCALE,
+		Vector3(34.0, 14.0, -28.0) * MAP_SCALE,
+		Vector3(24.0, 8.0, -16.0) * MAP_SCALE,
+		Vector3(-30.0, 12.0, -24.0) * MAP_SCALE,
+		Vector3(-26.0, 9.0, -18.0) * MAP_SCALE,
 	]
 	for i in debris.size():
-		_add_box(arena, "StationDebris%d" % i, debris[i], Vector3(2.6, 2.6, 2.6), module)
+		_add_box(arena, "StationDebris%d" % i, debris[i], Vector3(2.6, 2.6, 2.6) * MAP_SCALE, module)
 		counts["props"] += 1
 	return counts
 
@@ -117,14 +118,14 @@ static func _add_station_ring(
 		segment.collision_layer = 1
 		segment.collision_mask = 0
 		var length := radius * TAU / float(segments) * 1.22
-		_attach_box(segment, Vector3(length, 7.2, 8.6), hull)
+		_attach_box(segment, Vector3(length, 7.2 * MAP_SCALE, 8.6 * MAP_SCALE), hull)
 		ring.add_child(segment)
 		var window := MeshInstance3D.new()
 		window.name = "%sLight%d" % [ring_name, i]
 		var light_mesh := BoxMesh.new()
-		light_mesh.size = Vector3(length * 0.42, 0.35, 0.28)
+		light_mesh.size = Vector3(length * 0.42, 0.35 * MAP_SCALE, 0.28 * MAP_SCALE)
 		window.mesh = light_mesh
-		window.position = pos - outward * 4.5 + Vector3(0.0, 1.6, 0.0)
+		window.position = pos - outward * 4.5 * MAP_SCALE + Vector3(0.0, 1.6 * MAP_SCALE, 0.0)
 		window.rotation.y = -(angle + PI * 0.5)
 		var light_mat := StandardMaterial3D.new()
 		light_mat.albedo_color = Color(0.78, 0.88, 0.95)
@@ -138,22 +139,22 @@ static func _add_station_ring(
 		if i % 2 == 0 or band:
 			var block := StaticBody3D.new()
 			block.name = "%sMod%d" % [ring_name, i]
-			var side := 5.6 if i % 4 == 0 else -5.4
-			block.position = pos + outward * side + Vector3(0.0, 4.2 if i % 4 == 0 else -4.0, 0.0)
+			var side := (5.6 if i % 4 == 0 else -5.4) * MAP_SCALE
+			block.position = pos + outward * side + Vector3(0.0, (4.2 if i % 4 == 0 else -4.0) * MAP_SCALE, 0.0)
 			block.rotation.y = -(angle + PI * 0.5)
 			block.collision_layer = 1
 			block.collision_mask = 0
-			_attach_box(block, Vector3(6.2, 4.0, 4.6), rust if band else module)
+			_attach_box(block, Vector3(6.2, 4.0, 4.6) * MAP_SCALE, rust if band else module)
 			ring.add_child(block)
 			modules += 1
 		if i % 3 == 0:
 			var stack := StaticBody3D.new()
 			stack.name = "%sStack%d" % [ring_name, i]
-			stack.position = pos + outward * 6.4 + Vector3(0.0, 1.2, 0.0)
+			stack.position = pos + outward * 6.4 * MAP_SCALE + Vector3(0.0, 1.2 * MAP_SCALE, 0.0)
 			stack.rotation.y = -(angle + PI * 0.5)
 			stack.collision_layer = 1
 			stack.collision_mask = 0
-			_attach_box(stack, Vector3(4.4, 3.2, 3.4), rust if band else Color(0.26, 0.28, 0.32))
+			_attach_box(stack, Vector3(4.4, 3.2, 3.4) * MAP_SCALE, rust if band else Color(0.26, 0.28, 0.32))
 			ring.add_child(stack)
 			modules += 1
 	for i in 12:
@@ -164,17 +165,17 @@ static func _add_station_ring(
 		cable.rotation.y = -angle
 		cable.collision_layer = 1
 		cable.collision_mask = 0
-		_attach_box(cable, Vector3(radius * 0.92, 0.22, 0.22), spoke)
+		_attach_box(cable, Vector3(radius * 0.92, 0.22 * MAP_SCALE, 0.22 * MAP_SCALE), spoke)
 		ring.add_child(cable)
 	for i in 4:
 		var angle := TAU * float(i) / 4.0 + 0.4
 		var hub := StaticBody3D.new()
 		hub.name = "%sHub%d" % [ring_name, i]
-		hub.position = Vector3(cos(angle) * 8.0, 0.0, sin(angle) * 8.0)
+		hub.position = Vector3(cos(angle) * 8.0 * MAP_SCALE, 0.0, sin(angle) * 8.0 * MAP_SCALE)
 		hub.rotation.y = -(angle + PI * 0.5)
 		hub.collision_layer = 1
 		hub.collision_mask = 0
-		_attach_box(hub, Vector3(7.5, 2.4, 3.2), module)
+		_attach_box(hub, Vector3(7.5, 2.4, 3.2) * MAP_SCALE, module)
 		ring.add_child(hub)
 		modules += 1
 	return modules
@@ -300,12 +301,12 @@ static func _add_stars(parent: Node3D) -> void:
 		var star := MeshInstance3D.new()
 		star.name = "Star%d" % i
 		var mesh := SphereMesh.new()
-		mesh.radius = 1.1 if i % 5 == 0 else 0.6
+		mesh.radius = 4.4 if i % 5 == 0 else 2.4
 		mesh.height = mesh.radius * 2.0
 		star.mesh = mesh
 		var yaw := float(i) * 2.399
 		var pitch := -0.9 + float(i % 11) * 0.16
-		var dist := 420.0 + float(i % 7) * 18.0
+		var dist := 1680.0 + float(i % 7) * 72.0
 		star.position = Vector3(cos(yaw) * cos(pitch), sin(pitch), sin(yaw) * cos(pitch)) * dist
 		var material := StandardMaterial3D.new()
 		material.albedo_color = Color(0.86, 0.90, 0.96)
@@ -325,9 +326,9 @@ static func _add_light(parent: Node3D) -> void:
 
 	var fill := OmniLight3D.new()
 	fill.name = "Fill"
-	fill.position = Vector3(0.0, 12.0, 0.0)
-	fill.light_energy = 0.55
-	fill.omni_range = 80.0
+	fill.position = Vector3(0.0, 12.0, 0.0) * MAP_SCALE
+	fill.light_energy = 0.7
+	fill.omni_range = 80.0 * MAP_SCALE
 	parent.add_child(fill)
 
 	var env_node := WorldEnvironment.new()

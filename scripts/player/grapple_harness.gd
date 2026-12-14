@@ -62,7 +62,7 @@ func _tick_momentum(player: ArenaPlayer) -> void:
 	if _time < 0.35:
 		return
 	if _phase == "wait":
-		player.global_position = Vector3(-6.0, 6.4, 8.0)
+		player.global_position = Vector3(-6.0, 6.4, 8.0) * ArenaBuilder.MAP_SCALE
 		player.linear_velocity = Vector3(11.0, 1.2, 0.0)
 		_momentum_start_speed = 11.0
 		_phase = "fly"
@@ -90,7 +90,7 @@ var _ceiling_target: String = ""
 
 
 func _tick_ceiling(player: ArenaPlayer) -> void:
-	var aim := _aim_at(player, Vector3(0.0, 6.5, -2.0))
+	var aim := _aim_at(player, Vector3(0.0, 6.5, -2.0) * ArenaBuilder.MAP_SCALE)
 	var holding := _time >= 0.5 and _time < 1.7
 	session.scripted_input = {
 		"move_x": 0.0,
@@ -103,7 +103,7 @@ func _tick_ceiling(player: ArenaPlayer) -> void:
 	if _time < 0.35:
 		return
 	if _phase == "wait":
-		player.global_position = Vector3(0.0, 1.05, -2.0)
+		player.global_position = Vector3(0.0, 1.05, -2.0) * ArenaBuilder.MAP_SCALE
 		player.linear_velocity = Vector3.ZERO
 		_phase = "run"
 		Log.info("test", "ceiling grapple setup", {"event": "ceiling_setup", "pos": player.global_position})
@@ -145,7 +145,7 @@ var _range_target: String = ""
 
 
 func _tick_range(player: ArenaPlayer) -> void:
-	var aim := _aim_at(player, Vector3(112.0, 20.0, 0.0))
+	var aim := _aim_at(player, Vector3(112.0, 20.0, 0.0) * ArenaBuilder.MAP_SCALE)
 	var holding := _time >= 0.45 and _time < 0.9
 	session.scripted_input = {
 		"move_x": 0.0,
@@ -158,7 +158,7 @@ func _tick_range(player: ArenaPlayer) -> void:
 	if _time < 0.3:
 		return
 	if _phase == "wait":
-		player.global_position = Vector3(112.0, 8.0, 52.0)
+		player.global_position = Vector3(112.0, 8.0, 52.0) * ArenaBuilder.MAP_SCALE
 		player.linear_velocity = Vector3.ZERO
 		_phase = "run"
 		Log.info("test", "range grapple setup", {"event": "range_setup", "pos": player.global_position})
@@ -182,7 +182,7 @@ func _tick_range(player: ArenaPlayer) -> void:
 
 
 func _tick_elastic(player: ArenaPlayer) -> void:
-	var aim := _aim_at(player, Vector3(10.0, 8.0, 4.0))
+	var aim := _aim_at(player, Vector3(10.0, 8.0, 4.0) * ArenaBuilder.MAP_SCALE)
 	var holding := _time >= 0.5 and _time < 1.7
 	session.scripted_input = {
 		"move_x": 0.0,
@@ -195,7 +195,7 @@ func _tick_elastic(player: ArenaPlayer) -> void:
 	if _time < 0.35:
 		return
 	if _phase == "wait":
-		player.global_position = Vector3(10.0, 4.2, 16.0)
+		player.global_position = Vector3(10.0, 4.2, 16.0) * ArenaBuilder.MAP_SCALE
 		player.linear_velocity = Vector3(0.0, 0.0, 16.0)
 		_phase = "run"
 		Log.info("test", "elastic grapple setup", {"event": "elastic_setup", "pos": player.global_position})
@@ -235,7 +235,7 @@ func _tick_elastic(player: ArenaPlayer) -> void:
 
 
 func _tick_grapple(player: ArenaPlayer) -> void:
-	var aim := _aim_at(player, Vector3(0.0, 6.5, -2.0))
+	var aim := _aim_at(player, Vector3(0.0, 6.5, -2.0) * ArenaBuilder.MAP_SCALE)
 	var holding := _time >= 0.55 and (mode == "demo" or _time < 2.05)
 	var move_z := 1.0 if holding else 0.0
 	session.scripted_input = {
@@ -249,7 +249,7 @@ func _tick_grapple(player: ArenaPlayer) -> void:
 	if _time < 0.4:
 		return
 	if _phase == "wait":
-		player.global_position = Vector3(0.0, 1.05, 3.2)
+		player.global_position = Vector3(0.0, 1.05, 3.2) * ArenaBuilder.MAP_SCALE
 		player.linear_velocity = Vector3(1.5, 0.0, -5.5)
 		_phase = "run"
 		Log.info("test", "grapple setup", {"event": "grapple_setup", "pos": player.global_position})
